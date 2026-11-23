@@ -3,33 +3,20 @@ import {
     Container,
     ListView,
 } from '@ifrc-go/ui';
-import { isDefined } from '@togglecorp/fujs';
 
 import DashboardCard from '#components/DashboardCard';
 import InfoCard from '#components/InfoCard';
 import KoboKeyFigures from '#components/KoboKeyFigures';
 import Page from '#components/Page';
 import {
-    DashboardPage,
     type ExternalDashboardsQuery,
     useExternalDashboardsQuery,
 } from '#generated/types/graphql';
-import type { RouteKeys } from '#root/config/routes';
 import useRouting from '#root/hooks/useRouting';
 import ActiveOperation from '#views/Home/ActiveOperation';
 import FieldAlerts from '#views/Home/FieldAlerts';
 
 type ExternalDashboard = ExternalDashboardsQuery['externalDashboards']['results'][number];
-
-const DASHBOARD_PAGE_TO_ROUTE_KEY: Record<DashboardPage, RouteKeys> = {
-    [DashboardPage.CapacityResources]: 'capacityAndResources',
-    [DashboardPage.DisasterResponse]: 'disasterResponse',
-    [DashboardPage.EmergencyAlerts]: 'emergencyAlert',
-    [DashboardPage.EmergencyResponse]: 'emergencyResponse',
-    [DashboardPage.Home]: 'home',
-    [DashboardPage.Operations]: 'home',
-    [DashboardPage.ProjectMapping]: 'projectMapping',
-};
 
 function Home() {
     const routeTo = useRouting();
@@ -49,15 +36,7 @@ function Home() {
     const operationDashboards = data?.externalDashboards.results ?? [];
 
     const handleViewClick = (dashboard: ExternalDashboard) => {
-        const { page, capacityAndResourceId } = dashboard;
-
-        if (page === DashboardPage.CapacityResources && isDefined(capacityAndResourceId)) {
-            routeTo('capacityAndResourcesDetails', { id: capacityAndResourceId });
-            return;
-        }
-
-        const routeKey = DASHBOARD_PAGE_TO_ROUTE_KEY[page];
-        routeTo(routeKey);
+        routeTo('dashboardDetail', { id: dashboard.id });
     };
 
     return (
