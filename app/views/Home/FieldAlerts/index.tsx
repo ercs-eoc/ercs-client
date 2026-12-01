@@ -1,13 +1,16 @@
 import {
     useCallback,
     useEffect,
+    useMemo,
     useState,
 } from 'react';
 import {
     Button,
     Container,
+    DateInput,
     NumberOutput,
     Pager,
+    SelectInput,
     Table,
 } from '@ifrc-go/ui';
 import {
@@ -21,20 +24,32 @@ import { isDefined } from '@togglecorp/fujs';
 import { gql } from 'urql';
 
 import ExportButton from '#components/ExportButton';
+import RegionSelectInput from '#components/RegionSelectInput';
 import {
     type KoboEmergenciesQuery,
+    type KoboEmergenciesQueryVariables,
+    type KoboHazardsQuery,
     useKoboEmergenciesQuery,
+    useKoboHazardsQuery,
 } from '#generated/types/graphql';
 import useAlert from '#hooks/useAlert';
 import useFilterState from '#hooks/useFilterState';
 import useGraphQLToCSV from '#hooks/useGraphqlToCsv';
+import { labelSelector } from '#utils/utils';
 import EmergencyDetailModal from '#views/Home/EmergencyDetailModal';
 
 import styles from './styles.module.css';
 
 const KOBO_EMERGENCIES_QUERY = gql`
-    query KoboEmergencies($pagination: OffsetPaginationInput) {
-        koboEmergencies(pagination: $pagination, ordering: [{ submissionTime: DESC }]) {
+    query KoboEmergencies(
+        $pagination: OffsetPaginationInput,
+        $filters: KoboEmergencyFilter,
+    ) {
+        koboEmergencies(
+            pagination: $pagination,
+            filters: $filters,
+            ordering: [{ submissionTime: DESC }],
+        ) {
             totalCount
             results {
                 id
@@ -54,6 +69,20 @@ const KOBO_EMERGENCIES_QUERY = gql`
         }
     }
 `;
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const KOBO_HAZARDS_QUERY = gql`
+    query KoboHazards {
+        koboHazards {
+            id
+            code
+            label
+        }
+    }
+`;
+
+type KoboHazard = KoboHazardsQuery['koboHazards'][number];
+const hazardKeySelector = (item: KoboHazard) => item.code;
 
 type KoboEmergency = NonNullable<
     KoboEmergenciesQuery['koboEmergencies']['results']
@@ -88,10 +117,31 @@ function FieldAlerts() {
         setPage,
         limit,
         offset,
-    } = useFilterState({
+        rawFilter,
+        filter,
+        filtered,
+        setFilterField,
+    } = useFilterState<{
+        region?: string,
+        hazard?: string,
+        startDateGte?: string,
+        startDateLte?: string,
+    }>({
         filter: {},
         pageSize: 10,
     });
+
+    const [{ data: hazardsData, fetching: hazardsFetching }] = useKoboHazardsQuery();
+
+    const filters = useMemo(
+        () => ({
+            regions: isDefined(filter.region) ? [filter.region] : undefined,
+            hazards: isDefined(filter.hazard) ? [filter.hazard] : undefined,
+            startDateGte: filter.startDateGte,
+            startDateLte: filter.startDateLte,
+        }),
+        [filter],
+    );
 
     const [activeAlertId, setActiveAlertId] = useState<string | undefined>();
 
@@ -102,6 +152,7 @@ function FieldAlerts() {
     const [{ data, fetching }] = useKoboEmergenciesQuery({
         variables: {
             pagination: { limit, offset },
+            filters,
         },
     });
     const emergencies = data?.koboEmergencies.results;
@@ -112,7 +163,7 @@ function FieldAlerts() {
         progress: exportProgress,
         error: exportError,
         trigger: triggerExport,
-    } = useGraphQLToCSV<KoboEmergenciesQuery>({
+    } = useGraphQLToCSV<KoboEmergenciesQuery, KoboEmergenciesQueryVariables>({
         query: KOBO_EMERGENCIES_QUERY,
         filename: 'ercs-field-alerts.csv',
         fieldName: 'koboEmergencies',
@@ -200,12 +251,46 @@ function FieldAlerts() {
                         Emergency alerts reported by ERCS regional branches,
                         sourced from Kobo. Shown on the Active Operations map above.
                         <ExportButton
-                            onClick={triggerExport}
+                            onClick={() => triggerExport({ filters })}
                             progress={exportProgress}
                             pendingExport={exportPending}
                             totalCount={count}
                         />
                     </div>
+                )}
+                filters={(
+                    <>
+                        <DateInput
+                            name="startDateGte"
+                            label="Start After"
+                            onChange={setFilterField}
+                            value={rawFilter.startDateGte}
+                        />
+                        <DateInput
+                            name="startDateLte"
+                            label="Start Before"
+                            onChange={setFilterField}
+                            value={rawFilter.startDateLte}
+                        />
+                        <RegionSelectInput
+                            name="region"
+                            label="Region"
+                            placeholder="All Regions"
+                            value={rawFilter.region}
+                            onChange={setFilterField}
+                        />
+                        <SelectInput
+                            name="hazard"
+                            label="Disaster Type"
+                            placeholder="All Disaster Types"
+                            options={hazardsData?.koboHazards}
+                            keySelector={hazardKeySelector}
+                            labelSelector={labelSelector}
+                            value={rawFilter.hazard}
+                            onChange={setFilterField}
+                            optionsPending={hazardsFetching}
+                        />
+                    </>
                 )}
                 footerActions={(
                     <Pager
@@ -222,7 +307,7 @@ function FieldAlerts() {
                     columns={columns}
                     keySelector={koboEmergencyKeySelector}
                     data={emergencies}
-                    filtered={false}
+                    filtered={filtered}
                 />
             </Container>
             {isDefined(activeAlertId) && (

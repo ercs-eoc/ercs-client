@@ -15,14 +15,16 @@ import Link from '#components/Link';
 import Page from '#components/Page';
 import RegionSelectInput from '#components/RegionSelectInput';
 import {
-    PmerReportCategory,
-    PmerReportDocumentType,
     ReportVisibility,
-    usePmerEnumsQuery,
+    usePmerOptionsQuery,
     usePmerReportsQuery,
 } from '#generated/types/graphql';
 import useAuth from '#hooks/useAuth';
 import useFilterState from '#hooks/useFilterState';
+import {
+    idSelector,
+    nameSelector,
+} from '#utils/utils';
 
 import PmerCard, { type PmerReport } from '../../components/PmerCard';
 
@@ -30,15 +32,17 @@ import styles from './styles.module.css';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const PMER_ENUMS_QUERY = gql`
-    query PmerEnums {
-        enums {
-            PmerReportCategory {
-                key
-                label
+    query PmerOptions {
+        pmerCategories(pagination: { limit: 100 }) {
+            results {
+                id
+                name
             }
-            PmerReportDocumentType {
-                key
-                label
+        }
+        pmerDocumentTypes(pagination: { limit: 100 }) {
+            results {
+                id
+                name
             }
         }
     }
@@ -59,10 +63,14 @@ const PMER_REPORTS_QUERY = gql`
                 id
                 title
                 description
-                category
-                categoryDisplay
-                reportType
-                reportTypeDisplay
+                category {
+                    id
+                    name
+                }
+                reportType {
+                    id
+                    name
+                }
                 department
                 project
                 visibility
@@ -81,17 +89,10 @@ const PMER_REPORTS_QUERY = gql`
     }
 `;
 
-type CategoryOption = { key: PmerReportCategory, label: string };
-type DocumentTypeOption = { key: PmerReportDocumentType, label: string };
-
-const categoryKeySelector = (option: CategoryOption) => option.key;
-const documentTypeKeySelector = (option: DocumentTypeOption) => option.key;
-const enumLabelSelector = (option: { label: string }) => option.label;
-
 function Pmer() {
     const { isAuthenticated, isAuthLoading } = useAuth();
 
-    const [{ data: enumsData }] = usePmerEnumsQuery();
+    const [{ data: optionsData }] = usePmerOptionsQuery();
 
     const {
         limit,
@@ -99,14 +100,13 @@ function Pmer() {
         rawFilter,
         setFilterField,
         setPage,
-        filter,
         filtered,
         rawFiltered,
         resetFilter,
         offset,
     } = useFilterState<{
-        category?: PmerReportCategory,
-        reportType?: PmerReportDocumentType,
+        categoryId?: string,
+        reportTypeId?: string,
         regionId?: string,
         searchText?: string,
     }>({
@@ -117,8 +117,8 @@ function Pmer() {
     const [{ data: pmerData, fetching }] = usePmerReportsQuery({
         variables: {
             filters: {
-                category: rawFilter.category,
-                reportType: rawFilter.reportType,
+                categoryId: rawFilter.categoryId,
+                reportTypeId: rawFilter.reportTypeId,
                 search: isTruthyString(rawFilter.searchText)
                     ? rawFilter.searchText : undefined,
                 regionId: rawFilter.regionId,
@@ -132,9 +132,8 @@ function Pmer() {
         pause: isAuthLoading,
     });
 
-    const categoryOptions: CategoryOption[] = enumsData?.enums.PmerReportCategory ?? [];
-    const reportTypeOptions: DocumentTypeOption[] = enumsData
-        ?.enums.PmerReportDocumentType ?? [];
+    const categoryOptions = optionsData?.pmerCategories.results;
+    const reportTypeOptions = optionsData?.pmerDocumentTypes.results;
     const pmerReports: PmerReport[] = pmerData?.pmerReports?.results ?? [];
     const totalCount = pmerData?.pmerReports?.totalCount ?? 0;
 
@@ -165,20 +164,20 @@ function Pmer() {
                         />
                         <SelectInput
                             placeholder="Report Category"
-                            name="category"
-                            value={rawFilter.category}
+                            name="categoryId"
+                            value={rawFilter.categoryId}
                             onChange={setFilterField}
-                            keySelector={categoryKeySelector}
-                            labelSelector={enumLabelSelector}
+                            keySelector={idSelector}
+                            labelSelector={nameSelector}
                             options={categoryOptions}
                         />
                         <SelectInput
                             placeholder="Report Type"
-                            name="reportType"
-                            value={rawFilter.reportType}
+                            name="reportTypeId"
+                            value={rawFilter.reportTypeId}
                             onChange={setFilterField}
-                            keySelector={documentTypeKeySelector}
-                            labelSelector={enumLabelSelector}
+                            keySelector={idSelector}
+                            labelSelector={nameSelector}
                             options={reportTypeOptions}
                         />
                         <Button

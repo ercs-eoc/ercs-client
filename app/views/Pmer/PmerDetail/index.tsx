@@ -29,10 +29,14 @@ const PMER_REPORT_QUERY = gql`
             id
             title
             description
-            category
-            categoryDisplay
-            reportType
-            reportTypeDisplay
+            category {
+                id
+                name
+            }
+            reportType {
+                id
+                name
+            }
             department
             project
             visibility
@@ -141,8 +145,8 @@ function PmerDetailContent(props: Props) {
                                     withLightText
                                 >
                                     {[
-                                        pmerReport?.reportTypeDisplay,
-                                        pmerReport?.categoryDisplay,
+                                        pmerReport?.reportType.name,
+                                        pmerReport?.category.name,
                                         pmerReport?.region?.name,
                                         pmerReport?.department,
                                         pmerReport?.project,

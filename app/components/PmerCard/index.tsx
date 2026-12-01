@@ -22,7 +22,7 @@ function PmerCard({ report }: PmerCardProps) {
     const {
         title,
         description,
-        reportTypeDisplay,
+        reportType,
         region,
         department,
         project,
@@ -31,7 +31,7 @@ function PmerCard({ report }: PmerCardProps) {
 
     const meta = [
         region?.name ?? 'National',
-        reportTypeDisplay,
+        reportType.name,
         department,
         project,
     ].filter(isTruthyString);
