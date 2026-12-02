@@ -109,7 +109,9 @@ function FieldAlerts() {
         rawFilter,
         filter,
         filtered,
+        rawFiltered,
         setFilterField,
+        resetFilter,
     } = useFilterState<{
         region?: string,
         hazard?: string,
@@ -251,15 +253,17 @@ function FieldAlerts() {
                     <>
                         <DateInput
                             name="startDateGte"
-                            label="Start After"
+                            label="Start Date"
                             onChange={setFilterField}
                             value={rawFilter.startDateGte}
+                            max={rawFilter.startDateLte}
                         />
                         <DateInput
                             name="startDateLte"
-                            label="Start Before"
+                            label="End Date"
                             onChange={setFilterField}
                             value={rawFilter.startDateLte}
+                            min={rawFilter.startDateGte}
                         />
                         <RegionSelectInput
                             name="region"
@@ -279,6 +283,15 @@ function FieldAlerts() {
                             onChange={setFilterField}
                             optionsPending={hazardsFetching}
                         />
+                        <Button
+                            name={undefined}
+                            onClick={resetFilter}
+                            disabled={!rawFiltered}
+                            styleVariant="outline"
+                            colorVariant="primary"
+                        >
+                            Clear filters
+                        </Button>
                     </>
                 )}
                 footerActions={(
