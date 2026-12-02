@@ -217,14 +217,6 @@ function KoboKeyFigures(props: Props) {
                     />
                 )}
                 <KeyCard
-                    icon={<HeartAddLineIcon />}
-                    value={koboStats?.field.peopleReached ?? 0}
-                    valueType="number"
-                    size="lg"
-                    valueOptions={{ compact: true }}
-                    label="People Reached"
-                />
-                <KeyCard
                     icon={<AlertLineIcon />}
                     value={koboStats?.alert.peopleAffected ?? 0}
                     valueType="number"
@@ -239,6 +231,14 @@ function KoboKeyFigures(props: Props) {
                     size="lg"
                     valueOptions={{ compact: true }}
                     label="People in Need"
+                />
+                <KeyCard
+                    icon={<HeartAddLineIcon />}
+                    value={koboStats?.field.peopleReached ?? 0}
+                    valueType="number"
+                    size="lg"
+                    valueOptions={{ compact: true }}
+                    label="People Reached"
                 />
             </ListView>
         </Container>
