@@ -70,17 +70,6 @@ const KOBO_EMERGENCIES_QUERY = gql`
     }
 `;
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const KOBO_HAZARDS_QUERY = gql`
-    query KoboHazards {
-        koboHazards {
-            id
-            code
-            label
-        }
-    }
-`;
-
 type KoboHazard = KoboHazardsQuery['koboHazards'][number];
 const hazardKeySelector = (item: KoboHazard) => item.code;
 
