@@ -1,3 +1,5 @@
+import { UserRole } from '#generated/types/graphql';
+
 type Visibility = 'is-authenticated' | 'is-not-authenticated' | 'is-anything';
 
 export interface RouteConfig {
@@ -5,8 +7,15 @@ export interface RouteConfig {
     path?: string;
     load: () => Promise<{ default: () => React.JSX.Element | null }>;
     visibility: Visibility;
+    // NOTE: Roles that cannot access this route even when authenticated
+    deniedRoles?: UserRole[];
     children?: RouteConfig[];
 }
+
+const GALLERY_AND_TEAM_DENIED_ROLES = [
+    UserRole.HqUser,
+    UserRole.RegionalUser,
+];
 
 const home: RouteConfig = {
     index: true,
@@ -109,6 +118,7 @@ const galleries: RouteConfig = {
     path: '/galleries',
     load: () => import('#views/Galleries'),
     visibility: 'is-authenticated',
+    deniedRoles: GALLERY_AND_TEAM_DENIED_ROLES,
 };
 
 const galleryAlbum: RouteConfig = {
@@ -116,6 +126,7 @@ const galleryAlbum: RouteConfig = {
     path: '/galleries/:id',
     load: () => import('#views/Galleries/AlbumDetail'),
     visibility: 'is-authenticated',
+    deniedRoles: GALLERY_AND_TEAM_DENIED_ROLES,
 };
 
 const termsAndConditions: RouteConfig = {
@@ -136,6 +147,7 @@ const team: RouteConfig = {
     path: '/teams/:id',
     load: () => import('#views/TeamList/Members'),
     visibility: 'is-authenticated',
+    deniedRoles: GALLERY_AND_TEAM_DENIED_ROLES,
 };
 
 const teamList: RouteConfig = {
@@ -143,6 +155,7 @@ const teamList: RouteConfig = {
     path: '/teams',
     load: () => import('#views/TeamList'),
     visibility: 'is-authenticated',
+    deniedRoles: GALLERY_AND_TEAM_DENIED_ROLES,
 };
 
 const login: RouteConfig = {

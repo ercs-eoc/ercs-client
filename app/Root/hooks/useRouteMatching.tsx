@@ -9,7 +9,7 @@ export interface Attrs {
 }
 
 function useRouteMatching(routeKey: RouteKeys, attrs?: Attrs) {
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, role } = useAuth();
     const to = routes[routeKey];
 
     if (!to) {
@@ -19,6 +19,7 @@ function useRouteMatching(routeKey: RouteKeys, attrs?: Attrs) {
     const {
         visibility,
         path,
+        deniedRoles,
     } = to;
 
     if (visibility === 'is-not-authenticated' && isAuthenticated) {
@@ -26,6 +27,10 @@ function useRouteMatching(routeKey: RouteKeys, attrs?: Attrs) {
     }
 
     if (visibility === 'is-authenticated' && !isAuthenticated) {
+        return undefined;
+    }
+
+    if (role && deniedRoles?.includes(role)) {
         return undefined;
     }
 
