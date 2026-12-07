@@ -8,6 +8,7 @@ import {
     Button,
     Container,
     DateInput,
+    Description,
     NumberOutput,
     Pager,
     SelectInput,
@@ -20,7 +21,10 @@ import {
     createStringColumn,
     resolveToComponent,
 } from '@ifrc-go/ui/utils';
-import { isDefined } from '@togglecorp/fujs';
+import {
+    isDefined,
+    listToMap,
+} from '@togglecorp/fujs';
 import { gql } from 'urql';
 
 import ExportButton from '#components/ExportButton';
@@ -92,6 +96,7 @@ function AlertNameButton(props: AlertNameButtonProps) {
             name={id}
             onClick={onClick}
             styleVariant="transparent"
+            className={styles.alertName}
         >
             {title}
         </Button>
@@ -123,6 +128,14 @@ function FieldAlerts() {
     });
 
     const [{ data: hazardsData, fetching: hazardsFetching }] = useKoboHazardsQuery();
+    const hazardLabelByCode = useMemo(
+        () => listToMap(
+            hazardsData?.koboHazards ?? [],
+            hazardKeySelector,
+            (item) => item.label,
+        ),
+        [hazardsData],
+    );
 
     const filters = useMemo(
         () => ({
@@ -171,6 +184,10 @@ function FieldAlerts() {
         })),
     });
 
+    const handleExportClick = useCallback(() => {
+        triggerExport({ filters });
+    }, [triggerExport, filters]);
+
     useEffect(
         () => {
             if (isDefined(exportError)) {
@@ -208,7 +225,11 @@ function FieldAlerts() {
         createStringColumn<KoboEmergency, string>(
             'hazard',
             'Disaster Type',
-            (item) => item.hazard,
+            (item) => (
+                isDefined(item.hazard)
+                    ? (hazardLabelByCode[item.hazard] ?? item.hazard)
+                    : undefined
+            ),
         ),
         createStringColumn<KoboEmergency, string>(
             'region',
@@ -238,16 +259,18 @@ function FieldAlerts() {
                 heading={heading}
                 withHeaderBorder
                 headerDescription={(
-                    <div className={styles.headerDescription}>
+                    <Description withLightText>
                         Emergency alerts reported by ERCS regional branches,
                         sourced from Kobo. Shown on the Active Operations map above.
-                        <ExportButton
-                            onClick={() => triggerExport({ filters })}
-                            progress={exportProgress}
-                            pendingExport={exportPending}
-                            totalCount={count}
-                        />
-                    </div>
+                    </Description>
+                )}
+                headerActions={(
+                    <ExportButton
+                        onClick={handleExportClick}
+                        progress={exportProgress}
+                        pendingExport={exportPending}
+                        totalCount={count}
+                    />
                 )}
                 filters={(
                     <>

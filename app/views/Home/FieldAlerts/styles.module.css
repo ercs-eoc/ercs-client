@@ -3,11 +3,16 @@
         width: 0%;
         min-width: 9rem;
     }
-}
 
-.header-description {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--go-ui-spacing-md);
+    .alert-name {
+        padding: 0;
+        text-align: start;
+        text-decoration: underline;
+        color: var(--go-ui-color-text);
+        font-weight: var(--go-ui-font-weight-medium);
+
+        &:hover {
+            color: var(--go-ui-color-primary-red);
+        }
+    }
 }
