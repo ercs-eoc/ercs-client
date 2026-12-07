@@ -1,6 +1,7 @@
 import {
     use,
     useEffect,
+    useRef,
 } from 'react';
 import { Outlet } from 'react-router';
 import { isDefined } from '@togglecorp/fujs';
@@ -12,6 +13,7 @@ import { api } from '#config';
 import { GoContextProvider } from '#contexts/GoContext';
 import UserContext from '#contexts/UserContext';
 import { useMeQuery } from '#generated/types/graphql';
+import usePortalAccessDenied from '#hooks/usePortalAccessDenied';
 
 import styles from './styles.module.css';
 
@@ -33,6 +35,7 @@ const ME_QUERY = gql`
     fullName
     email
     createdAt
+    canAccessPortal
   }
     }
 `;
@@ -41,15 +44,22 @@ function RootLayout() {
     use(fetchHealth);
     const { setUser, setIsAuthLoading } = use(UserContext);
     const [{ fetching, data }] = useMeQuery();
+    const { handlePortalAccessDenied } = usePortalAccessDenied();
+    const portalAccessDeniedHandledRef = useRef(false);
 
     useEffect(() => {
         if (!fetching) {
             if (isDefined(data?.me)) {
-                setUser(data.me);
+                if (data.me.canAccessPortal) {
+                    setUser(data.me);
+                } else if (!portalAccessDeniedHandledRef.current) {
+                    portalAccessDeniedHandledRef.current = true;
+                    handlePortalAccessDenied();
+                }
             }
             setIsAuthLoading(false);
         }
-    }, [fetching, data, setUser, setIsAuthLoading]);
+    }, [fetching, data, setUser, setIsAuthLoading, handlePortalAccessDenied]);
 
     return (
         <GoContextProvider>

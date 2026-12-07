@@ -84,3 +84,5 @@ export const multiMonthSelectDefaultValue = listToMap(
     (key) => key,
     () => false,
 );
+
+export const PORTAL_ACCESS_DENIED_MESSAGE = 'Your account doesn\'t have access to the EOC Portal.';

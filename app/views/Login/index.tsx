@@ -27,6 +27,7 @@ import { gql } from 'urql';
 import UserContext from '#contexts/UserContext';
 import { useLoginMutation } from '#generated/types/graphql';
 import useAlert from '#hooks/useAlert';
+import usePortalAccessDenied from '#hooks/usePortalAccessDenied';
 import BackGroundImage from '#resources/image/loginbackground.jpg';
 import Logo from '#resources/image/logo.png';
 
@@ -66,6 +67,7 @@ const LOGIN_MUTATION = gql`
             regionId
             role
             createdAt
+            canAccessPortal
         }
     }
 `;
@@ -83,6 +85,10 @@ function Login() {
     const alert = useAlert();
 
     const [{ fetching: loginPending }, triggerLogin] = useLoginMutation();
+    const {
+        handlePortalAccessDenied,
+        pending: portalAccessDeniedPending,
+    } = usePortalAccessDenied();
 
     const fieldError = getErrorObject(formError);
 
@@ -109,6 +115,11 @@ function Login() {
                 return;
             }
 
+            if (!loginResponse.canAccessPortal) {
+                await handlePortalAccessDenied();
+                return;
+            }
+
             setUser({
                 id: loginResponse.id,
                 fullName: loginResponse.fullName,
@@ -118,6 +129,7 @@ function Login() {
                 mfaEnabled: loginResponse.mfaEnabled,
                 isActive: loginResponse.isActive,
                 createdAt: loginResponse.createdAt,
+                canAccessPortal: loginResponse.canAccessPortal,
             });
 
             alert.show('Login successful!', { variant: 'success' });
@@ -126,7 +138,7 @@ function Login() {
                 variant: 'danger',
             });
         }
-    }, [triggerLogin, alert, setUser]);
+    }, [triggerLogin, handlePortalAccessDenied, alert, setUser]);
 
     const handleFormSubmit = useMemo(
         () => createSubmitHandler(
@@ -149,7 +161,7 @@ function Login() {
                 />
                 <form onSubmit={handleFormSubmit}>
                     <Container
-                        pending={loginPending}
+                        pending={loginPending || portalAccessDeniedPending}
                         spacing="lg"
                         withCenteredContent
                         withPadding
