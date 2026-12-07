@@ -12,15 +12,15 @@ import { PORTAL_ACCESS_DENIED_MESSAGE } from '#utils/constants';
 // NOTE: The backend may already have created a session for a user whose role
 // can't use the Portal; end it so the user is not left half-logged-in
 function usePortalAccessDenied() {
-    const { setUser } = use(UserContext);
+    const { removeUserAuth } = use(UserContext);
     const alert = useAlert();
     const [{ fetching: pending }, triggerLogout] = useLogoutMutation();
 
     const handlePortalAccessDenied = useCallback(async () => {
         await triggerLogout({});
-        setUser(undefined);
+        removeUserAuth();
         alert.show(PORTAL_ACCESS_DENIED_MESSAGE, { variant: 'danger' });
-    }, [triggerLogout, setUser, alert]);
+    }, [triggerLogout, removeUserAuth, alert]);
 
     return useMemo(
         () => ({ handlePortalAccessDenied, pending }),

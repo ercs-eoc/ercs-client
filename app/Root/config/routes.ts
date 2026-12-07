@@ -7,14 +7,23 @@ export interface RouteConfig {
     path?: string;
     load: () => Promise<{ default: () => React.JSX.Element | null }>;
     visibility: Visibility;
-    // NOTE: Roles that cannot access this route even when authenticated
-    deniedRoles?: UserRole[];
+    allowedRoles?: UserRole[];
     children?: RouteConfig[];
 }
 
-const GALLERY_AND_TEAM_DENIED_ROLES = [
-    UserRole.HqUser,
-    UserRole.RegionalUser,
+export function isRoleAllowed(
+    role: UserRole | undefined,
+    allowedRoles: UserRole[] | undefined,
+) {
+    if (!allowedRoles) {
+        return true;
+    }
+    return !!role && allowedRoles.includes(role);
+}
+
+const GALLERY_AND_TEAM_ALLOWED_ROLES = [
+    UserRole.SuperAdmin,
+    UserRole.RegionalAdmin,
 ];
 
 const home: RouteConfig = {
@@ -118,7 +127,7 @@ const galleries: RouteConfig = {
     path: '/galleries',
     load: () => import('#views/Galleries'),
     visibility: 'is-authenticated',
-    deniedRoles: GALLERY_AND_TEAM_DENIED_ROLES,
+    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const galleryAlbum: RouteConfig = {
@@ -126,7 +135,7 @@ const galleryAlbum: RouteConfig = {
     path: '/galleries/:id',
     load: () => import('#views/Galleries/AlbumDetail'),
     visibility: 'is-authenticated',
-    deniedRoles: GALLERY_AND_TEAM_DENIED_ROLES,
+    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const termsAndConditions: RouteConfig = {
@@ -147,7 +156,7 @@ const team: RouteConfig = {
     path: '/teams/:id',
     load: () => import('#views/TeamList/Members'),
     visibility: 'is-authenticated',
-    deniedRoles: GALLERY_AND_TEAM_DENIED_ROLES,
+    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const teamList: RouteConfig = {
@@ -155,7 +164,7 @@ const teamList: RouteConfig = {
     path: '/teams',
     load: () => import('#views/TeamList'),
     visibility: 'is-authenticated',
-    deniedRoles: GALLERY_AND_TEAM_DENIED_ROLES,
+    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const login: RouteConfig = {

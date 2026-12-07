@@ -36,7 +36,7 @@ function mapRoute(routeConfig: RouteConfig): RouteObject {
 
     return {
         path: routeConfig.path,
-        handle: { deniedRoles: routeConfig.deniedRoles },
+        handle: { allowedRoles: routeConfig.allowedRoles },
         lazy: async () => {
             const { default: Component } = await routeConfig.load();
             return { Component };
