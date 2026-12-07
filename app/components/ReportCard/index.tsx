@@ -1,22 +1,34 @@
 import React from 'react';
-import { DashboardLineIcon } from '@ifrc-go/icons';
 import {
+    DashboardLineIcon,
+    MagicLineIcon,
+} from '@ifrc-go/icons';
+import {
+    DateOutput,
     Description,
     Heading,
     Image,
     InlineLayout,
     ListView,
 } from '@ifrc-go/ui';
-import { isDefined } from '@togglecorp/fujs';
+import {
+    isDefined,
+    isTruthyString,
+} from '@togglecorp/fujs';
 
 import {
     ReportContentType,
     type ReportsQuery,
 } from '#generated/types/graphql';
+import {
+    formatFileSize,
+    getFileTypeLabel,
+} from '#utils/file';
 
 import styles from './styles.module.css';
 
 type Report = NonNullable<ReportsQuery['reports']>['results'][number]
+
 type ReportCardProps = {
     report: Report;
 }
@@ -26,7 +38,19 @@ function ReportCard({ report }: ReportCardProps) {
         title,
         description,
         contentType,
+        file,
+        publishedAt,
+        hasSummary,
     } = report;
+
+    const fileMeta = contentType === ReportContentType.File && isDefined(file)
+        ? [
+            getFileTypeLabel(file.name),
+            file.size > 0 ? formatFileSize(file.size) : undefined,
+        ].filter(isTruthyString)
+        : [];
+
+    const hasAiSummary = contentType === ReportContentType.File && hasSummary;
 
     return (
         <InlineLayout
@@ -71,17 +95,45 @@ function ReportCard({ report }: ReportCardProps) {
                     </Description>
                 )}
 
-                <Heading
-                    level={4}
-                >
-                    {title}
-                </Heading>
+                <div className={styles.titleRow}>
+                    <Heading
+                        level={4}
+                    >
+                        {title}
+                    </Heading>
+                    {hasAiSummary && (
+                        <span className={styles.aiBadge}>
+                            <MagicLineIcon className={styles.aiBadgeIcon} />
+                            AI Summary
+                        </span>
+                    )}
+                </div>
                 <Description
                     withLightText
                     className={styles.description}
                 >
                     {description}
                 </Description>
+                {(fileMeta.length > 0 || isDefined(publishedAt)) && (
+                    <Description
+                        withLightText
+                        textSize="sm"
+                        className={styles.meta}
+                    >
+                        {fileMeta.join(' · ')}
+                        {fileMeta.length > 0 && isDefined(publishedAt) && ' · '}
+                        {isDefined(publishedAt) && (
+                            <>
+                                Published
+                                {' '}
+                                <DateOutput
+                                    value={publishedAt}
+                                    format="dd MMM yyyy"
+                                />
+                            </>
+                        )}
+                    </Description>
+                )}
             </ListView>
         </InlineLayout>
     );

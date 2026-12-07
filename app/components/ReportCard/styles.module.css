@@ -27,3 +27,34 @@
     padding: var(--go-ui-spacing-sm) var(--go-ui-spacing-sm);
     text-align: left;
 }
+
+.title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--go-ui-spacing-xs);
+}
+
+.ai-badge {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--go-ui-spacing-3xs);
+    border-radius: var(--go-ui-border-radius-full);
+    background-color: var(--go-ui-color-red-10);
+    padding: var(--go-ui-spacing-4xs) var(--go-ui-spacing-xs);
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--go-ui-color-primary-red);
+    font-size: var(--go-ui-font-size-xs);
+    font-weight: var(--go-ui-font-weight-medium);
+
+    .ai-badge-icon {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+}
+
+.meta {
+    margin-top: var(--go-ui-spacing-2xs);
+}
