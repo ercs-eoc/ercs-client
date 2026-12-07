@@ -1,5 +1,6 @@
 import {
     useCallback,
+    useRef,
     useState,
 } from 'react';
 import {
@@ -14,7 +15,7 @@ import {
     Container,
     DateInput,
     Description,
-    IconButton,
+    DropdownMenu,
     ListView,
 } from '@ifrc-go/ui';
 import { isDefined } from '@togglecorp/fujs';
@@ -22,8 +23,6 @@ import { gql } from 'urql';
 
 import KeyCard from '#components/KeyCard';
 import { useKoboStatsQuery } from '#generated/types/graphql';
-
-import styles from './styles.module.css';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const KOBO_STATS_QUERY = gql`
@@ -82,13 +81,89 @@ interface Props {
     withEmergencies?: boolean;
 }
 
+interface DateFilterPanelProps {
+    value: DateFilter;
+    onApply: (value: DateFilter) => void;
+}
+
+function DateFilterPanel(props: DateFilterPanelProps) {
+    const {
+        value,
+        onApply,
+    } = props;
+
+    const [draft, setDraft] = useState<DateFilter>(value);
+
+    const handleDateChange = useCallback(
+        (newValue: string | undefined, name: keyof DateFilter) => {
+            setDraft((prevDraft) => ({ ...prevDraft, [name]: newValue || undefined }));
+        },
+        [],
+    );
+
+    const isFiltered = isDefined(value.startDate) || isDefined(value.endDate);
+
+    return (
+        <Container
+            heading="Filter by date"
+            withHeaderBorder
+            withFooterBorder
+            headingLevel={4}
+            withoutWrapInFooter
+            withPadding
+            spacing="xs"
+            footerActions={(
+                <>
+                    <Button
+                        name={{}}
+                        onClick={onApply}
+                        disabled={!isFiltered}
+                        styleVariant="transparent"
+                    >
+                        Clear
+                    </Button>
+                    <Button
+                        name={draft}
+                        onClick={onApply}
+                        styleVariant="filled"
+                    >
+                        Apply
+                    </Button>
+                </>
+            )}
+        >
+            <ListView
+                layout="block"
+                spacing="sm"
+            >
+                <DateInput
+                    name="startDate"
+                    label="From"
+                    value={draft.startDate}
+                    max={draft.endDate}
+                    onChange={handleDateChange}
+                />
+                <DateInput
+                    name="endDate"
+                    label="To"
+                    value={draft.endDate}
+                    min={draft.startDate}
+                    onChange={handleDateChange}
+                />
+            </ListView>
+        </Container>
+    );
+}
+
 function KoboKeyFigures(props: Props) {
     const { withEmergencies } = props;
 
     const [dateFilter, setDateFilter] = useState<DateFilter>({});
-    const [showDateInputs, setShowDateInputs] = useState(false);
+    const dropdownRef = useRef<{
+        setShowDropdown: React.Dispatch<React.SetStateAction<boolean>>;
+    } | null>(null);
 
-    const [{ data, fetching }] = useKoboStatsQuery({
+    const [{ data }] = useKoboStatsQuery({
         variables: {
             startDate: dateFilter.startDate,
             endDate: dateFilter.endDate,
@@ -96,27 +171,10 @@ function KoboKeyFigures(props: Props) {
     });
     const koboStats = data?.koboStats;
 
-    const handleDateChange = useCallback(
-        (value: string | undefined, name: keyof DateFilter) => {
-            setDateFilter((prevFilter) => ({ ...prevFilter, [name]: value || undefined }));
-        },
-        [],
-    );
-
-    const handleClearClick = useCallback(() => {
-        setDateFilter({});
-        setShowDateInputs(false);
+    const handleApply = useCallback((value: DateFilter) => {
+        setDateFilter(value);
+        dropdownRef.current?.setShowDropdown(false);
     }, []);
-
-    const handleChangeRangeClick = useCallback(() => {
-        setShowDateInputs(true);
-    }, []);
-
-    const handleDoneClick = useCallback(() => {
-        setShowDateInputs(false);
-    }, []);
-
-    const isFiltered = isDefined(dateFilter.startDate) || isDefined(dateFilter.endDate);
 
     const lastFetchedAt = koboStats?.alert.source.lastFetchedAt;
     const statsMeta = [
@@ -126,19 +184,8 @@ function KoboKeyFigures(props: Props) {
 
     return (
         <Container
-            pending={fetching}
-            overlayPending
-            footerActions={showDateInputs && (
-                <Description
-                    textSize="sm"
-                    withLightText
-                >
-                    {statsMeta}
-                </Description>
-            )}
-            headerActions={!showDateInputs ? (
+            headerActions={(
                 <ListView
-                    className={styles.statsMeta}
                     spacing="3xs"
                     withCenteredContents
                 >
@@ -148,59 +195,21 @@ function KoboKeyFigures(props: Props) {
                     >
                         {statsMeta}
                     </Description>
-                    <IconButton
-                        className={styles.editButton}
-                        name={undefined}
-                        onClick={handleChangeRangeClick}
-                        title="Change date range"
-                        ariaLabel="Change date range"
-                        variant="tertiary"
+                    <DropdownMenu
+                        componentRef={dropdownRef}
+                        label={<PencilLineIcon title="Change date range" />}
+                        labelStyleVariant="transparent"
+                        labelWithoutPadding
+                        withoutDropdownIcon
+                        persistent
+                        preferredPopupWidth={22}
                     >
-                        <PencilLineIcon />
-                    </IconButton>
+                        <DateFilterPanel
+                            value={dateFilter}
+                            onApply={handleApply}
+                        />
+                    </DropdownMenu>
                 </ListView>
-            ) : (
-                <div className={styles.dateFilter}>
-                    <DateInput
-                        className={styles.dateInput}
-                        inputClassName={styles.input}
-                        name="startDate"
-                        label="From"
-                        spacing="3xs"
-                        value={dateFilter.startDate}
-                        max={dateFilter.endDate}
-                        onChange={handleDateChange}
-                    />
-                    <DateInput
-                        className={styles.dateInput}
-                        inputClassName={styles.input}
-                        name="endDate"
-                        label="To"
-                        spacing="3xs"
-                        value={dateFilter.endDate}
-                        min={dateFilter.startDate}
-                        onChange={handleDateChange}
-                    />
-                    <Button
-                        name={undefined}
-                        onClick={handleClearClick}
-                        disabled={!isFiltered}
-                        styleVariant="transparent"
-                        textSize="sm"
-                        spacing="4xs"
-                    >
-                        Clear
-                    </Button>
-                    <Button
-                        name={undefined}
-                        onClick={handleDoneClick}
-                        styleVariant="transparent"
-                        textSize="sm"
-                        spacing="4xs"
-                    >
-                        Done
-                    </Button>
-                </div>
             )}
         >
             <ListView
@@ -210,7 +219,7 @@ function KoboKeyFigures(props: Props) {
                 {withEmergencies && (
                     <KeyCard
                         icon={<AlarmWarningLineIcon />}
-                        value={koboStats?.alert.totalEmergencies ?? 0}
+                        value={koboStats?.alert.totalEmergencies}
                         valueType="number"
                         size="lg"
                         label="Emergencies"
@@ -218,7 +227,7 @@ function KoboKeyFigures(props: Props) {
                 )}
                 <KeyCard
                     icon={<AlertLineIcon />}
-                    value={koboStats?.alert.peopleAffected ?? 0}
+                    value={koboStats?.alert.peopleAffected}
                     valueType="number"
                     size="lg"
                     valueOptions={{ compact: true }}
@@ -226,7 +235,7 @@ function KoboKeyFigures(props: Props) {
                 />
                 <KeyCard
                     icon={<ShieldUserLineIcon />}
-                    value={koboStats?.rapidNeeds.peopleInNeed ?? 0}
+                    value={koboStats?.rapidNeeds.peopleInNeed}
                     valueType="number"
                     size="lg"
                     valueOptions={{ compact: true }}
@@ -234,7 +243,7 @@ function KoboKeyFigures(props: Props) {
                 />
                 <KeyCard
                     icon={<HeartAddLineIcon />}
-                    value={koboStats?.field.peopleReached ?? 0}
+                    value={koboStats?.field.peopleReached}
                     valueType="number"
                     size="lg"
                     valueOptions={{ compact: true }}
