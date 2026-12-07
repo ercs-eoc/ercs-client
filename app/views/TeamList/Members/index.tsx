@@ -1,4 +1,7 @@
-import { useMemo } from 'react';
+import {
+    useCallback,
+    useMemo,
+} from 'react';
 import { useParams } from 'react-router';
 import { SearchLineIcon } from '@ifrc-go/icons';
 import {
@@ -34,6 +37,7 @@ import {
     type TeamMemberSex,
     type TeamMemberSexOptionsQuery,
     type TeamMembersExportQuery,
+    type TeamMembersExportQueryVariables,
     type TeamMembersQuery,
     useTeamMemberPositionsQuery,
     useTeamMemberSexOptionsQuery,
@@ -84,10 +88,12 @@ const TEAM_MEMBERS_QUERY = gql`
 const TEAM_MEMBERS_EXPORT_QUERY = gql`
     query TeamMembersExport(
         $filters: TeamMemberFilter
+        $ordering: [TeamMemberOrder!]
         $pagination: OffsetPaginationInput
     ) {
         teamMembers(
             filters: $filters
+            ordering: $ordering
             pagination: $pagination
         ) {
             totalCount
@@ -222,17 +228,22 @@ function Members() {
 
     const [{ data: sexOptionsData }] = useTeamMemberSexOptionsQuery();
 
+    const memberFilters = useMemo(
+        () => ({
+            search: filter.searchText,
+            teamId: id,
+            regions: isDefined(filter.regionId) ? [filter.regionId] : undefined,
+            position: filter.position,
+            sex: filter.sex,
+        }),
+        [filter, id],
+    );
+
     const [{ fetching, data }] = useTeamMembersQuery({
         variables: {
             teamId: id ?? '',
             ordering: memberOrdering,
-            filters: {
-                search: filter.searchText,
-                teamId: id,
-                regions: isDefined(filter.regionId) ? [filter.regionId] : undefined,
-                position: filter.position,
-                sex: filter.sex,
-            },
+            filters: memberFilters,
             pagination: {
                 offset,
                 limit,
@@ -247,7 +258,7 @@ function Members() {
         pending: exportPending,
         progress: exportProgress,
         trigger: triggerExport,
-    } = useGraphQLToCSV<TeamMembersExportQuery>({
+    } = useGraphQLToCSV<TeamMembersExportQuery, TeamMembersExportQueryVariables>({
         query: TEAM_MEMBERS_EXPORT_QUERY,
         filename: `team-${data?.team.id ? data?.team.name.toLowerCase() : id}-members.csv`,
         fieldName: 'teamMembers',
@@ -271,14 +282,13 @@ function Members() {
         }),
     });
 
-    const handleExport = () => {
+    const handleExportClick = useCallback(() => {
         if (!id) return;
         triggerExport({
-            filters: {
-                teamId: id,
-            },
+            filters: memberFilters,
+            ordering: memberOrdering,
         });
-    };
+    }, [id, triggerExport, memberFilters, memberOrdering]);
 
     const columns = [
         createStringColumn<MemberList, string | number>(
@@ -352,12 +362,13 @@ function Members() {
                             icons={<SearchLineIcon />}
                         />
                         <RegionSelectInput
+                            placeholder="All Regions"
                             name="regionId"
                             value={rawFilter.regionId}
                             onChange={setFilterField}
                         />
                         <SelectInput
-                            placeholder="Select position"
+                            placeholder="All Positions"
                             name="position"
                             value={rawFilter.position}
                             onChange={setFilterField}
@@ -386,7 +397,7 @@ function Members() {
                         <ExportButton
                             pendingExport={exportPending}
                             progress={exportProgress}
-                            onClick={handleExport}
+                            onClick={handleExportClick}
                             totalCount={data?.teamMembers.totalCount}
                         />
                     </>
