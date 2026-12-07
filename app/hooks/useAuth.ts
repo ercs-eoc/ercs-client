@@ -10,10 +10,11 @@ function useAuth() {
     const { user, isAuthLoading } = use(UserContext);
 
     const isAuthenticated = isDefined(user);
+    const role = user?.role;
 
     return useMemo(
-        () => ({ isAuthenticated, isAuthLoading }),
-        [isAuthenticated, isAuthLoading],
+        () => ({ isAuthenticated, isAuthLoading, role }),
+        [isAuthenticated, isAuthLoading, role],
     );
 }
 

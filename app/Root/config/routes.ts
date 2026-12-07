@@ -1,3 +1,5 @@
+import { UserRole } from '#generated/types/graphql';
+
 type Visibility = 'is-authenticated' | 'is-not-authenticated' | 'is-anything';
 
 export interface RouteConfig {
@@ -5,8 +7,24 @@ export interface RouteConfig {
     path?: string;
     load: () => Promise<{ default: () => React.JSX.Element | null }>;
     visibility: Visibility;
+    allowedRoles?: UserRole[];
     children?: RouteConfig[];
 }
+
+export function isRoleAllowed(
+    role: UserRole | undefined,
+    allowedRoles: UserRole[] | undefined,
+) {
+    if (!allowedRoles) {
+        return true;
+    }
+    return !!role && allowedRoles.includes(role);
+}
+
+const GALLERY_AND_TEAM_ALLOWED_ROLES = [
+    UserRole.SuperAdmin,
+    UserRole.RegionalAdmin,
+];
 
 const home: RouteConfig = {
     index: true,
@@ -79,6 +97,13 @@ const capacityAndResourcesDetails: RouteConfig = {
     visibility: 'is-anything',
 };
 
+const dashboardDetail: RouteConfig = {
+    index: true,
+    path: '/dashboards/:id',
+    load: () => import('#views/DashboardDetail'),
+    visibility: 'is-anything',
+};
+
 const ourWork: RouteConfig = {
     index: true,
     path: '/our-work',
@@ -102,6 +127,7 @@ const galleries: RouteConfig = {
     path: '/galleries',
     load: () => import('#views/Galleries'),
     visibility: 'is-authenticated',
+    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const galleryAlbum: RouteConfig = {
@@ -109,6 +135,7 @@ const galleryAlbum: RouteConfig = {
     path: '/galleries/:id',
     load: () => import('#views/Galleries/AlbumDetail'),
     visibility: 'is-authenticated',
+    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const termsAndConditions: RouteConfig = {
@@ -129,6 +156,7 @@ const team: RouteConfig = {
     path: '/teams/:id',
     load: () => import('#views/TeamList/Members'),
     visibility: 'is-authenticated',
+    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const teamList: RouteConfig = {
@@ -136,6 +164,7 @@ const teamList: RouteConfig = {
     path: '/teams',
     load: () => import('#views/TeamList'),
     visibility: 'is-authenticated',
+    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const login: RouteConfig = {
@@ -206,6 +235,7 @@ const routes = {
     login,
     reportDetail,
     capacityAndResourcesDetails,
+    dashboardDetail,
     additionalLinks,
     manuals,
     guidelines,

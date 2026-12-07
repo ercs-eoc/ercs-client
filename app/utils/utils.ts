@@ -3,13 +3,12 @@ import type {
     CirclePaint,
 } from 'mapbox-gl';
 
-import type { AdminZeroFeatureProperties } from '#components/GlobalMap';
 import {
     COLOR_BLACK,
     COLOR_BLUE,
-    COLOR_ORANGE,
+    COLOR_LIGHT_YELLOW,
+    COLOR_PRIMARY_BLUE_LIGHT,
     COLOR_RED,
-    COLOR_YELLOW,
 } from '#utils/constants';
 import type { GoApiResponse } from '#utils/restRequest';
 
@@ -17,9 +16,9 @@ type GlobalEnumsResponse = GoApiResponse<'/api/v2/global-enums/'>;
 type AppealTypeOption = NonNullable<GlobalEnumsResponse['api_appeal_type']>[number];
 
 export const COLOR_EMERGENCY_APPEAL = COLOR_RED;
-export const COLOR_DREF = COLOR_YELLOW;
+export const COLOR_DREF = COLOR_LIGHT_YELLOW;
 export const COLOR_EAP = COLOR_BLUE;
-export const COLOR_MULTIPLE_TYPES = COLOR_ORANGE;
+export const COLOR_MULTIPLE_TYPES = COLOR_PRIMARY_BLUE_LIGHT;
 
 // FIXME: these must be a constant defined somewhere else
 export const APPEAL_TYPE_DREF = 0;
@@ -65,13 +64,13 @@ const outerCirclePaintForFinancialRequirements: CirclePaint = {
         ['linear', 1],
         ['get', 'financialRequirements'],
         1000,
-        7,
+        10,
         10000,
-        9,
+        14,
         100000,
-        11,
+        20,
         1000000,
-        15,
+        28,
     ],
 };
 
@@ -82,13 +81,13 @@ const outerCirclePaintForPeopleTargeted: CirclePaint = {
         ['linear', 1],
         ['get', 'peopleTargeted'],
         1000,
-        7,
+        10,
         10000,
-        9,
+        14,
         100000,
-        11,
+        20,
         1000000,
-        15,
+        28,
     ],
 };
 
@@ -117,11 +116,6 @@ export function optionLabelSelector(option: ScaleOption) {
 
 export const appealTypeKeySelector = (option: AppealTypeOption) => option.key;
 export const appealTypeLabelSelector = (option: AppealTypeOption) => option.value;
-
-export interface ClickedPoint {
-    featureProperties: AdminZeroFeatureProperties;
-    lngLat: mapboxgl.LngLatLike;
-}
 
 export function labelSelector<T>(item: { label: T }) {
     return item.label;

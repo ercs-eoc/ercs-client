@@ -2,14 +2,14 @@ import { generatePath } from 'react-router';
 
 import useAuth from '#hooks/useAuth';
 import type { RouteKeys } from '#root/config/routes';
-import routes from '#root/config/routes';
+import routes, { isRoleAllowed } from '#root/config/routes';
 
 export interface Attrs {
     [key: string]: string | undefined;
 }
 
 function useRouteMatching(routeKey: RouteKeys, attrs?: Attrs) {
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, role } = useAuth();
     const to = routes[routeKey];
 
     if (!to) {
@@ -19,6 +19,7 @@ function useRouteMatching(routeKey: RouteKeys, attrs?: Attrs) {
     const {
         visibility,
         path,
+        allowedRoles,
     } = to;
 
     if (visibility === 'is-not-authenticated' && isAuthenticated) {
@@ -26,6 +27,10 @@ function useRouteMatching(routeKey: RouteKeys, attrs?: Attrs) {
     }
 
     if (visibility === 'is-authenticated' && !isAuthenticated) {
+        return undefined;
+    }
+
+    if (!isRoleAllowed(role, allowedRoles)) {
         return undefined;
     }
 

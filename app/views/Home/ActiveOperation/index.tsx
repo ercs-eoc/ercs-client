@@ -44,7 +44,7 @@ import type {
 } from 'mapbox-gl';
 import { gql } from 'urql';
 
-import GlobalMap, { type AdminZeroFeatureProperties } from '#components/GlobalMap';
+import GlobalMap from '#components/GlobalMap';
 import GoMapContainer from '#components/GoMapContainer';
 import Link from '#components/Link';
 import MapPopup from '#components/MapPopup';
@@ -59,7 +59,7 @@ import useFilterState from '#hooks/useFilterState';
 import useGoContext from '#hooks/useGoContext';
 import useInputState from '#hooks/useInputState';
 import {
-    DEFAULT_MAP_PADDING,
+    COLOR_ORANGE,
     DURATION_MAP_ZOOM,
 } from '#utils/constants';
 import { getGeoJsonBounds } from '#utils/geo';
@@ -82,7 +82,6 @@ import {
     appealTypeKeySelector,
     appealTypeLabelSelector,
     basePointLayerOptions,
-    type ClickedPoint,
     COLOR_DREF,
     COLOR_EAP,
     COLOR_EMERGENCY_APPEAL,
@@ -109,24 +108,65 @@ const sourceOptions: mapboxgl.GeoJSONSourceRaw = {
 
 const now = new Date().toISOString();
 
-const COLOR_FIELD_ALERT = '#9b0000';
-const COLOR_FIELD_ALERT_HALO = '#f2b8b8';
+// NOTE: The bbox from GO for Ethiopia is a rotated rectangle, so its extent is
+// much larger than the country (it includes most of Kenya and South Sudan).
+// We use the actual extent of Ethiopia so that the country fills the map.
+const ETHIOPIA_BOUNDS: LngLatBoundsLike = [32.99, 3.4, 47.99, 14.89];
+const MAP_PADDING = 24;
 
+// NOTE: Same look as the appeal circles (and IFRC GO): a solid inner dot
+// with a soft translucent halo of the same colour and no outlines.
+// Alerts are drawn below the appeal circles, which are the main subject.
 const alertPointHaloLayerOptions: Omit<CircleLayer, 'id'> = {
     type: 'circle',
     paint: {
-        'circle-radius': 8,
-        'circle-color': COLOR_FIELD_ALERT_HALO,
-        'circle-opacity': 1,
+        'circle-radius': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            5,
+            8,
+            9,
+            10,
+        ],
+        'circle-color': COLOR_ORANGE,
+        'circle-opacity': 0.3,
     },
 };
 
 const alertPointLayerOptions: Omit<CircleLayer, 'id'> = {
     type: 'circle',
     paint: {
-        'circle-radius': 3.5,
-        'circle-color': COLOR_FIELD_ALERT,
-        'circle-opacity': 1,
+        'circle-radius': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            5,
+            3,
+            9,
+            4.5,
+        ],
+        'circle-color': COLOR_ORANGE,
+        'circle-opacity': 0.8,
+    },
+};
+
+// NOTE: Invisible, larger circle used only as the click target for alerts so
+// that a near-miss on the small dot does not fall through to the country click
+const alertPointHitAreaLayerOptions: Omit<CircleLayer, 'id'> = {
+    type: 'circle',
+    paint: {
+        'circle-radius': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            5,
+            10,
+            9,
+            12,
+        ],
+        'circle-color': COLOR_ORANGE,
+        'circle-opacity': 0,
     },
 };
 
@@ -224,7 +264,11 @@ function ActiveOperation() {
     const [
         clickedPoint,
         setClickedPoint,
-    ] = useState<ClickedPoint| undefined>();
+    ] = useState<{
+        iso3: string,
+        name: string,
+        lngLat: mapboxgl.LngLatLike,
+    } | undefined>();
 
     const {
         pending: appealsPending,
@@ -432,16 +476,19 @@ function ActiveOperation() {
         {
             value: 'fieldAlert',
             label: 'ERCS Field Alert',
-            color: COLOR_FIELD_ALERT,
+            color: COLOR_ORANGE,
         },
     ]);
 
     const countryBounds: LngLatBoundsLike | undefined = useMemo(
-        () => (
-            (countryData && countryData.bbox)
+        () => {
+            if (countryData?.iso3 === 'ETH') {
+                return ETHIOPIA_BOUNDS;
+            }
+            return countryData?.bbox
                 ? getGeoJsonBounds(countryData.bbox)
-                : undefined
-        ),
+                : undefined;
+        },
         [countryData],
     );
     const heading = resolveToComponent(
@@ -450,21 +497,40 @@ function ActiveOperation() {
     );
 
     const popupDetails = clickedPoint
-        ? countryGroupedAppeal[clickedPoint.featureProperties.iso3]
+        ? countryGroupedAppeal[clickedPoint.iso3]
         : undefined;
 
     const handlePointClose = () => {
         setClickedPoint(undefined);
     };
 
-    const handleCountryClick = (
-        featureProperties: AdminZeroFeatureProperties,
-        lngLat: mapboxgl.LngLatLike,
+    // NOTE: Only the operation circle at the country centroid opens the
+    // country details (the country fill is not clickable)
+    const handleOperationPointClick = (
+        feature: mapboxgl.MapboxGeoJSONFeature,
+        _: mapboxgl.LngLat,
+        point: mapboxgl.Point,
+        map: mapboxgl.Map,
     ) => {
+        // NOTE: Let field alerts win where they overlap the operation circle
+        const alertsAtPoint = map.queryRenderedFeatures(
+            point,
+            { layers: ['alert-point-hit-area'] },
+        );
+        if (alertsAtPoint.length > 0) {
+            return false;
+        }
+
+        const iso3 = feature.properties?.id as string | undefined;
+        if (isNotDefined(iso3) || feature.geometry.type !== 'Point') {
+            return false;
+        }
+
         setClickedAlert(undefined);
         setClickedPoint({
-            featureProperties,
-            lngLat,
+            iso3,
+            name: countryData?.name ?? iso3,
+            lngLat: feature.geometry.coordinates as [number, number],
         });
 
         return true;
@@ -546,13 +612,13 @@ function ActiveOperation() {
                     <>
                         <DateInput
                             name="startDateAfter"
-                            label="Start After"
+                            label="Start Date"
                             onChange={setFilterField}
                             value={rawFilter.startDateAfter}
                         />
                         <DateInput
                             name="startDateBefore"
-                            label="Start Before"
+                            label="End Date"
                             onChange={setFilterField}
                             value={rawFilter.startDateBefore}
                         />
@@ -595,7 +661,6 @@ function ActiveOperation() {
                 )}
             >
                 <GlobalMap
-                    onAdminZeroFillClick={handleCountryClick}
                     restrictedCountryIso3={countryData?.iso3 ?? undefined}
                 >
                     <GoMapContainer
@@ -630,25 +695,6 @@ function ActiveOperation() {
                         )}
                     />
                     <MapSource
-                        sourceKey="points"
-                        sourceOptions={sourceOptions}
-                        geoJson={countryCentroidGeoJson()}
-                    >
-                        <MapLayer
-                            layerKey="point-circle"
-                            layerOptions={basePointLayerOptions}
-                        />
-                        <MapLayer
-                            key={scaleBy}
-                            layerKey="point-outer-circle"
-                            layerOptions={
-                                scaleBy === 'peopleTargeted'
-                                    ? outerCircleLayerOptionsForPeopleTargeted
-                                    : outerCircleLayerOptionsForFinancialRequirements
-                            }
-                        />
-                    </MapSource>
-                    <MapSource
                         sourceKey="alert-points"
                         sourceOptions={sourceOptions}
                         geoJson={alertPointFeatureCollection}
@@ -660,7 +706,32 @@ function ActiveOperation() {
                         <MapLayer
                             layerKey="alert-point-circle"
                             layerOptions={alertPointLayerOptions}
+                        />
+                        <MapLayer
+                            layerKey="alert-point-hit-area"
+                            layerOptions={alertPointHitAreaLayerOptions}
                             onClick={handleAlertClick}
+                        />
+                    </MapSource>
+                    <MapSource
+                        sourceKey="points"
+                        sourceOptions={sourceOptions}
+                        geoJson={countryCentroidGeoJson()}
+                    >
+                        <MapLayer
+                            layerKey="point-circle"
+                            layerOptions={basePointLayerOptions}
+                            onClick={handleOperationPointClick}
+                        />
+                        <MapLayer
+                            key={scaleBy}
+                            layerKey="point-outer-circle"
+                            layerOptions={
+                                scaleBy === 'peopleTargeted'
+                                    ? outerCircleLayerOptionsForPeopleTargeted
+                                    : outerCircleLayerOptionsForFinancialRequirements
+                            }
+                            onClick={handleOperationPointClick}
                         />
                     </MapSource>
                     {clickedAlert && (
@@ -672,13 +743,15 @@ function ActiveOperation() {
                         >
                             <ListView
                                 layout="block"
-                                spacing="xs"
+                                spacing="sm"
+                                withSpacingOpticalCorrection
                             >
                                 <TextOutput
                                     label="Disaster type"
                                     value={clickedAlert.properties.hazard}
                                     valueType="text"
                                     textSize="sm"
+                                    strongValue
                                 />
                                 <TextOutput
                                     label="Onset date"
@@ -686,29 +759,34 @@ function ActiveOperation() {
                                     valueType="date"
                                     format="MMM dd, yyyy"
                                     textSize="sm"
+                                    strongValue
                                 />
                                 <TextOutput
                                     label="Emergency code"
                                     value={clickedAlert.properties.emergencyCode}
                                     valueType="text"
                                     textSize="sm"
+                                    strongValue
                                 />
                                 <TextOutput
                                     label="Region"
                                     value={clickedAlert.properties.region}
                                     valueType="text"
                                     textSize="sm"
+                                    strongValue
                                 />
                                 <TextOutput
                                     label="Affected population"
                                     value={clickedAlert.properties.peopleAffected}
                                     valueType="number"
                                     textSize="sm"
+                                    strongValue
                                 />
                                 <Button
                                     name={clickedAlert.properties.id}
                                     onClick={handleViewDetailsClick}
-                                    styleVariant="filled"
+                                    styleVariant="outline"
+                                    colorVariant="primary"
                                     spacing="xs"
                                 >
                                     View details
@@ -720,7 +798,7 @@ function ActiveOperation() {
                         <MapPopup
                             onCloseButtonClick={handlePointClose}
                             coordinates={clickedPoint.lngLat}
-                            heading={clickedPoint.featureProperties.name}
+                            heading={clickedPoint.name}
                             withPadding
                             empty={isNotDefined(popupDetails) || popupDetails.length === 0}
                             emptyMessage="Details not available"
@@ -772,7 +850,7 @@ function ActiveOperation() {
                         <MapBounds
                             duration={DURATION_MAP_ZOOM}
                             bounds={countryBounds}
-                            padding={DEFAULT_MAP_PADDING}
+                            padding={MAP_PADDING}
                         />
                     )}
                 </GlobalMap>

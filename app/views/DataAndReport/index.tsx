@@ -15,6 +15,7 @@ import Page from '#components/Page';
 import RegionSelectInput from '#components/RegionSelectInput';
 import ReportCard from '#components/ReportCard';
 import {
+    FileTypeEnum,
     ReportTypeEnum,
     ReportVisibility,
     useReportsQuery,
@@ -63,6 +64,7 @@ const Reports_QUERY = gql`
                 thematicAreaId
                 regionId
                 disasterType
+                hasSummary
                 file {
                     name
                     size
@@ -86,6 +88,22 @@ type ThematicArea = {
 const keySelector = (item: ThematicArea) => item.id;
 const labelSelector = (item: ThematicArea) => item.name;
 
+type FileTypeOption = {
+    key: FileTypeEnum;
+    label: string;
+};
+
+const fileTypeOptions: FileTypeOption[] = [
+    { key: FileTypeEnum.Pdf, label: 'PDF' },
+    { key: FileTypeEnum.Word, label: 'Word' },
+    { key: FileTypeEnum.Excel, label: 'Excel' },
+    { key: FileTypeEnum.Csv, label: 'CSV' },
+    { key: FileTypeEnum.Image, label: 'Image' },
+];
+
+const fileTypeKeySelector = (item: FileTypeOption) => item.key;
+const fileTypeLabelSelector = (item: FileTypeOption) => item.label;
+
 function DataAndReport() {
     const [{ data }] = useThematicAreasQuery();
     const [regionId, setRegionId] = useState<string | undefined>(undefined);
@@ -101,6 +119,7 @@ function DataAndReport() {
         offset,
     } = useFilterState<{
         thematicAreaId?: string,
+        fileType?: FileTypeEnum,
         searchText?: string
     }>({
         filter: {},
@@ -114,6 +133,7 @@ function DataAndReport() {
                 reportType: ReportTypeEnum.Report,
                 search: filter.searchText ?? '',
                 regions: regionId ? [regionId] : null,
+                fileTypes: rawFilter.fileType ? [rawFilter.fileType] : undefined,
                 visibility: isAuthenticated ? undefined : ReportVisibility.Public,
             },
             pagination: {
@@ -144,16 +164,28 @@ function DataAndReport() {
             >
                 <ListView
                     withSpaceBetweenContents
+                    withWrap
                 >
-                    <SelectInput
-                        placeholder="Thematic Areas"
-                        name="thematicAreaId"
-                        value={rawFilter.thematicAreaId}
-                        onChange={setFilterField}
-                        keySelector={keySelector}
-                        labelSelector={labelSelector}
-                        options={thematicAreaOptions}
-                    />
+                    <ListView withWrap>
+                        <SelectInput
+                            placeholder="Thematic Areas"
+                            name="thematicAreaId"
+                            value={rawFilter.thematicAreaId}
+                            onChange={setFilterField}
+                            keySelector={keySelector}
+                            labelSelector={labelSelector}
+                            options={thematicAreaOptions}
+                        />
+                        <SelectInput
+                            placeholder="File Type"
+                            name="fileType"
+                            value={rawFilter.fileType}
+                            onChange={setFilterField}
+                            keySelector={fileTypeKeySelector}
+                            labelSelector={fileTypeLabelSelector}
+                            options={fileTypeOptions}
+                        />
+                    </ListView>
                     <TextInput
                         name="searchText"
                         placeholder="Search"

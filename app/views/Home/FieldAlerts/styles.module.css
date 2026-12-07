@@ -3,4 +3,16 @@
         width: 0%;
         min-width: 9rem;
     }
+
+    .alert-name {
+        padding: 0;
+        text-align: start;
+        text-decoration: underline;
+        color: var(--go-ui-color-text);
+        font-weight: var(--go-ui-font-weight-medium);
+
+        &:hover {
+            color: var(--go-ui-color-primary-red);
+        }
+    }
 }

@@ -5,6 +5,7 @@ import {
     Description,
     NumberOutput,
     Pager,
+    SelectInput,
     Table,
 } from '@ifrc-go/ui';
 import { SortContext } from '@ifrc-go/ui/contexts';
@@ -18,6 +19,7 @@ import {
 import {
     isDefined,
     max,
+    unique,
 } from '@togglecorp/fujs';
 import { saveAs } from 'file-saver';
 import Papa from 'papaparse';
@@ -25,8 +27,10 @@ import Papa from 'papaparse';
 import DisasterTypeSelectInput from '#components/DisasterTypeSelectInput';
 import ExportButton from '#components/ExportButton';
 import { goUrl } from '#config';
+import type { GlobalEnums } from '#contexts/GoContext';
 import useAlert from '#hooks/useAlert';
 import useFilterState from '#hooks/useFilterState';
+import useGoContext from '#hooks/useGoContext';
 import useRecursiveCSVRequest from '#hooks/useRecursiveCsvRequest';
 import useUrlSearchState from '#hooks/useUrlSearchState';
 import {
@@ -35,12 +39,17 @@ import {
     useRequest,
 } from '#utils/restRequest';
 import { createLinkColumn } from '#utils/tableHelpers';
+import {
+    appealTypeKeySelector,
+    appealTypeLabelSelector,
+} from '#utils/utils';
 
 import styles from './styles.module.css';
 
 type EventResponse = GoApiResponse<'/api/v2/event/'>;
 type EventQueryParams = GoApiUrlQuery<'/api/v2/event/'>;
 type EventListItem = NonNullable<EventResponse['results']>[number];
+type AppealTypeOption = NonNullable<GlobalEnums['api_appeal_type']>[number];
 
 function getMostRecentAffectedValue(fieldReport: EventListItem['field_reports']) {
     const latestReport = max(fieldReport, (item) => new Date(item.updated_at).getTime());
@@ -62,6 +71,7 @@ function AllEmergency() {
         setFilterField,
         filtered,
     } = useFilterState<{
+        appeal?: AppealTypeOption['key'],
         startDateAfter?: string,
         startDateBefore?: string,
     }>({
@@ -69,6 +79,7 @@ function AllEmergency() {
         pageSize: 10,
     });
     const alert = useAlert();
+    const { globalEnums } = useGoContext();
 
     const columns = [
         createDateColumn<EventListItem, number>(
@@ -94,6 +105,13 @@ function AllEmergency() {
             'dtype',
             'Disaster Type',
             (item) => item.dtype?.name,
+        ),
+        createStringColumn<EventListItem, number>(
+            'appeal_type',
+            'Appeal Type',
+            (item) => unique(
+                item.appeals.map((appeal) => appeal.atype_display),
+            ).join(', ') || undefined,
         ),
         createStringColumn<EventListItem, number>(
             'glide',
@@ -134,6 +152,7 @@ function AllEmergency() {
             offset,
             ordering,
             dtype: filterDisasterType,
+            appeal_type: isDefined(filter.appeal) ? [filter.appeal] : undefined,
             // FIXME: The server should actually accept array of number instead
             // of just number
             countries__in: 65,
@@ -229,13 +248,13 @@ function AllEmergency() {
                 <>
                     <DateInput
                         name="startDateAfter"
-                        label="Start After"
+                        label="Start Date"
                         onChange={setFilterField}
                         value={rawFilter.startDateAfter}
                     />
                     <DateInput
                         name="startDateBefore"
-                        label="Start Before"
+                        label="End Date"
                         onChange={setFilterField}
                         value={rawFilter.startDateBefore}
                     />
@@ -245,6 +264,16 @@ function AllEmergency() {
                         label="Disaster Type"
                         value={filterDisasterType}
                         onChange={setFilterDisasterType}
+                    />
+                    <SelectInput
+                        placeholder="All Appeal Types"
+                        label="Appeal Type"
+                        name="appeal"
+                        value={rawFilter.appeal}
+                        onChange={setFilterField}
+                        keySelector={appealTypeKeySelector}
+                        labelSelector={appealTypeLabelSelector}
+                        options={globalEnums?.api_appeal_type}
                     />
                 </>
             )}

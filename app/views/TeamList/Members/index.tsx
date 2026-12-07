@@ -1,9 +1,15 @@
+import {
+    useCallback,
+    useMemo,
+} from 'react';
 import { useParams } from 'react-router';
 import { SearchLineIcon } from '@ifrc-go/icons';
 import {
+    Button,
     Container,
     ListView,
     Pager,
+    SelectInput,
     Table,
     TextInput,
 } from '@ifrc-go/ui';
@@ -15,15 +21,26 @@ import {
 import {
     decodeDate,
     formatDateToString,
+    isDefined,
+    isTruthyString,
+    unique,
 } from '@togglecorp/fujs';
 import { gql } from 'urql';
 
 import ExportButton from '#components/ExportButton';
 import Link from '#components/Link';
 import Page from '#components/Page';
+import RegionSelectInput from '#components/RegionSelectInput';
 import {
+    Ordering,
+    type TeamMemberOrder,
+    type TeamMemberSex,
+    type TeamMemberSexOptionsQuery,
     type TeamMembersExportQuery,
+    type TeamMembersExportQueryVariables,
     type TeamMembersQuery,
+    useTeamMemberPositionsQuery,
+    useTeamMemberSexOptionsQuery,
     useTeamMembersQuery,
 } from '#generated/types/graphql';
 import useFilterState from '#hooks/useFilterState';
@@ -34,6 +51,7 @@ const TEAM_MEMBERS_QUERY = gql`
     query TeamMembers(
         $pagination: OffsetPaginationInput,
         $filters: TeamMemberFilter
+        $ordering: [TeamMemberOrder!]
         $teamId: ID!
     ) {
         team(id: $teamId) {
@@ -44,6 +62,7 @@ const TEAM_MEMBERS_QUERY = gql`
         teamMembers(
             filters: $filters
             pagination: $pagination
+            ordering: $ordering
         ) {
             totalCount
             results {
@@ -69,10 +88,12 @@ const TEAM_MEMBERS_QUERY = gql`
 const TEAM_MEMBERS_EXPORT_QUERY = gql`
     query TeamMembersExport(
         $filters: TeamMemberFilter
+        $ordering: [TeamMemberOrder!]
         $pagination: OffsetPaginationInput
     ) {
         teamMembers(
             filters: $filters
+            ordering: $ordering
             pagination: $pagination
         ) {
             totalCount
@@ -92,9 +113,49 @@ const TEAM_MEMBERS_EXPORT_QUERY = gql`
     }
 `;
 
+// NOTE: Used to build the position filter options of a team
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const TEAM_MEMBER_POSITIONS_QUERY = gql`
+    query TeamMemberPositions($teamId: ID!) {
+        teamMembers(
+            filters: { teamId: $teamId }
+            pagination: { limit: 1000 }
+        ) {
+            results {
+                id
+                position
+            }
+        }
+    }
+`;
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const TEAM_MEMBER_SEX_OPTIONS_QUERY = gql`
+    query TeamMemberSexOptions {
+        enums {
+            TeamMemberSex {
+                key
+                label
+            }
+        }
+    }
+`;
+
+type SexOption = TeamMemberSexOptionsQuery['enums']['TeamMemberSex'][number];
+const sexKeySelector = (item: SexOption) => item.key;
+const sexLabelSelector = (item: SexOption) => item.label;
+
 function idSelector<T>(item: { id: T }) {
     return item.id;
 }
+
+type PositionOption = {
+    key: string;
+    label: string;
+};
+
+const positionKeySelector = (item: PositionOption) => item.key;
+const positionLabelSelector = (item: PositionOption) => item.label;
 
 type MemberList = NonNullable<TeamMembersQuery['teamMembers']['results']>[number];
 
@@ -119,6 +180,7 @@ function Members() {
     const { id } = useParams<{ id: string }>();
     const {
         sortState,
+        ordering,
         limit,
         page,
         setPage,
@@ -126,20 +188,62 @@ function Members() {
         filter,
         setFilterField,
         rawFilter,
+        rawFiltered,
+        filtered,
+        resetFilter,
     } = useFilterState<{
             searchText?: string,
+            regionId?: string,
+            position?: string,
+            sex?: TeamMemberSex,
         }>({
             filter: {},
             pageSize: 15,
         });
 
+    // NOTE: Only name is sortable; otherwise the admin-set order is used
+    const memberOrdering = useMemo<TeamMemberOrder[]>(() => {
+        if (ordering === 'name') {
+            return [{ name: Ordering.Asc }];
+        }
+        if (ordering === '-name') {
+            return [{ name: Ordering.Desc }];
+        }
+        return [];
+    }, [ordering]);
+
+    const [{ data: positionsData }] = useTeamMemberPositionsQuery({
+        variables: { teamId: id ?? '' },
+        pause: !id,
+    });
+
+    const positionOptions = useMemo<PositionOption[]>(
+        () => unique(
+            (positionsData?.teamMembers.results ?? [])
+                .map((member) => member.position.trim())
+                .filter(isTruthyString),
+        ).sort().map((position) => ({ key: position, label: position })),
+        [positionsData],
+    );
+
+    const [{ data: sexOptionsData }] = useTeamMemberSexOptionsQuery();
+
+    const memberFilters = useMemo(
+        () => ({
+            search: filter.searchText,
+            teamId: id,
+            regions: isDefined(filter.regionId) ? [filter.regionId] : undefined,
+            position: filter.position,
+            sex: filter.sex,
+        }),
+        [filter, id],
+    );
+
     const [{ fetching, data }] = useTeamMembersQuery({
         variables: {
             teamId: id ?? '',
-            filters: {
-                search: filter.searchText,
-                teamId: id,
-            },
+            ordering: memberOrdering,
+            filters: memberFilters,
             pagination: {
                 offset,
                 limit,
@@ -154,7 +258,7 @@ function Members() {
         pending: exportPending,
         progress: exportProgress,
         trigger: triggerExport,
-    } = useGraphQLToCSV<TeamMembersExportQuery>({
+    } = useGraphQLToCSV<TeamMembersExportQuery, TeamMembersExportQueryVariables>({
         query: TEAM_MEMBERS_EXPORT_QUERY,
         filename: `team-${data?.team.id ? data?.team.name.toLowerCase() : id}-members.csv`,
         fieldName: 'teamMembers',
@@ -178,14 +282,13 @@ function Members() {
         }),
     });
 
-    const handleExport = () => {
+    const handleExportClick = useCallback(() => {
         if (!id) return;
         triggerExport({
-            filters: {
-                teamId: id,
-            },
+            filters: memberFilters,
+            ordering: memberOrdering,
         });
-    };
+    }, [id, triggerExport, memberFilters, memberOrdering]);
 
     const columns = [
         createStringColumn<MemberList, string | number>(
@@ -206,6 +309,7 @@ function Members() {
                 fullName: member?.name,
                 email: member?.email,
             }),
+            { sortable: true },
         ),
         createStringColumn<MemberList, string | number >(
             'sex',
@@ -246,50 +350,79 @@ function Members() {
                 </i>
             )}
         >
-            <ListView
-                layout="block"
-            >
-                <ListView
-                    withSpaceBetweenContents
-                    withWrap
-                >
-                    <TextInput
-                        name="searchText"
-                        placeholder="Search"
-                        value={rawFilter.searchText}
-                        onChange={setFilterField}
-                        icons={<SearchLineIcon />}
-                    />
-                    <ExportButton
-                        pendingExport={exportPending}
-                        progress={exportProgress}
-                        onClick={handleExport}
-                        totalCount={data?.teamMembers.totalCount}
-                    />
-                </ListView>
-                <Container
-                    pending={fetching}
-                    footerActions={(
-                        <Pager
-                            activePage={page}
-                            itemsCount={data?.teamMembers.totalCount ?? 0}
-                            maxItemsPerPage={limit}
-                            onActivePageChange={setPage}
-                        />
-                    )}
-                >
 
-                    <SortContext.Provider value={sortState}>
-                        <Table
-                            keySelector={idSelector}
-                            columns={columns}
-                            data={members}
-                            filtered={false}
-                            pending={fetching}
+            <Container
+                filters={(
+                    <>
+                        <TextInput
+                            name="searchText"
+                            placeholder="Search"
+                            value={rawFilter.searchText}
+                            onChange={setFilterField}
+                            icons={<SearchLineIcon />}
                         />
-                    </SortContext.Provider>
-                </Container>
-            </ListView>
+                        <RegionSelectInput
+                            placeholder="All Regions"
+                            name="regionId"
+                            value={rawFilter.regionId}
+                            onChange={setFilterField}
+                        />
+                        <SelectInput
+                            placeholder="All Positions"
+                            name="position"
+                            value={rawFilter.position}
+                            onChange={setFilterField}
+                            keySelector={positionKeySelector}
+                            labelSelector={positionLabelSelector}
+                            options={positionOptions}
+                        />
+                        <SelectInput
+                            placeholder="All Genders"
+                            name="sex"
+                            value={rawFilter.sex}
+                            onChange={setFilterField}
+                            keySelector={sexKeySelector}
+                            labelSelector={sexLabelSelector}
+                            options={sexOptionsData?.enums.TeamMemberSex}
+                        />
+                        <Button
+                            name={undefined}
+                            onClick={resetFilter}
+                            disabled={!rawFiltered}
+                            styleVariant="outline"
+                            colorVariant="primary"
+                        >
+                            Clear filters
+                        </Button>
+                        <ExportButton
+                            pendingExport={exportPending}
+                            progress={exportProgress}
+                            onClick={handleExportClick}
+                            totalCount={data?.teamMembers.totalCount}
+                        />
+                    </>
+                )}
+                pending={fetching}
+                footerActions={(
+                    <Pager
+                        activePage={page}
+                        itemsCount={data?.teamMembers.totalCount ?? 0}
+                        maxItemsPerPage={limit}
+                        onActivePageChange={setPage}
+                    />
+                )}
+            >
+
+                <SortContext.Provider value={sortState}>
+                    <Table
+                        keySelector={idSelector}
+                        columns={columns}
+                        data={members}
+                        filtered={filtered}
+                        pending={fetching}
+                    />
+                </SortContext.Provider>
+            </Container>
         </Page>
     );
 }
