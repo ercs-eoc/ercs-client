@@ -9,6 +9,10 @@ import {
 import { isTruthyString } from '@togglecorp/fujs';
 
 import { type PmerReportsQuery } from '#generated/types/graphql';
+import {
+    formatFileSize,
+    getFileTypeLabel,
+} from '#utils/file';
 
 import styles from './styles.module.css';
 
@@ -27,6 +31,7 @@ function PmerCard({ report }: PmerCardProps) {
         department,
         project,
         createdAt,
+        file,
     } = report;
 
     const meta = [
@@ -34,6 +39,11 @@ function PmerCard({ report }: PmerCardProps) {
         reportType.name,
         department,
         project,
+    ].filter(isTruthyString);
+
+    const fileMeta = [
+        getFileTypeLabel(file.name),
+        file.size > 0 ? formatFileSize(file.size) : undefined,
     ].filter(isTruthyString);
 
     return (
@@ -75,10 +85,17 @@ function PmerCard({ report }: PmerCardProps) {
                     textSize="sm"
                 >
                     {meta.join(' · ')}
-                    {' · '}
+                </Description>
+                <Description
+                    withLightText
+                    textSize="sm"
+                >
+                    {fileMeta.length > 0 && `${fileMeta.join(' · ')} · `}
+                    Uploaded
+                    {' '}
                     <DateOutput
                         value={createdAt}
-                        format="MMM yyyy"
+                        format="dd MMM yyyy"
                     />
                 </Description>
             </ListView>
