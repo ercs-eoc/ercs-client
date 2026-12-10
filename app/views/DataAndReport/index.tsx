@@ -23,6 +23,7 @@ import {
 } from '#generated/types/graphql';
 import useAuth from '#hooks/useAuth';
 import useFilterState from '#hooks/useFilterState';
+import useUserRegionId from '#hooks/useUserRegionId';
 
 import styles from './styles.module.css';
 
@@ -106,7 +107,9 @@ const fileTypeLabelSelector = (item: FileTypeOption) => item.label;
 
 function DataAndReport() {
     const [{ data }] = useThematicAreasQuery();
-    const [regionId, setRegionId] = useState<string | undefined>(undefined);
+    const [selectedRegionId, setRegionId] = useState<string | undefined>(undefined);
+    const userRegionId = useUserRegionId();
+    const regionId = userRegionId ?? selectedRegionId;
     const { isAuthenticated, isAuthLoading } = useAuth();
 
     const {

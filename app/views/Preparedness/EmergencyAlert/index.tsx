@@ -13,9 +13,12 @@ import {
     DashboardPage,
     useExternalDashboardsQuery,
 } from '#generated/types/graphql';
+import useUserRegionId from '#hooks/useUserRegionId';
 
 function EmergencyAlert() {
-    const [regionId, setRegionId] = useState<string | undefined>(undefined);
+    const [selectedRegionId, setRegionId] = useState<string | undefined>(undefined);
+    const userRegionId = useUserRegionId();
+    const regionId = userRegionId ?? selectedRegionId;
 
     const [{ data: emergencyAlert, fetching }] = useExternalDashboardsQuery({
         variables: {

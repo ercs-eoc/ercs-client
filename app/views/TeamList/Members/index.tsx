@@ -45,6 +45,7 @@ import {
 } from '#generated/types/graphql';
 import useFilterState from '#hooks/useFilterState';
 import useGraphQLToCSV from '#hooks/useGraphqlToCsv';
+import useUserRegionId from '#hooks/useUserRegionId';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const TEAM_MEMBERS_QUERY = gql`
@@ -228,15 +229,18 @@ function Members() {
 
     const [{ data: sexOptionsData }] = useTeamMemberSexOptionsQuery();
 
+    const userRegionId = useUserRegionId();
+    const regionId = userRegionId ?? filter.regionId;
+
     const memberFilters = useMemo(
         () => ({
             search: filter.searchText,
             teamId: id,
-            regions: isDefined(filter.regionId) ? [filter.regionId] : undefined,
+            regions: isDefined(regionId) ? [regionId] : undefined,
             position: filter.position,
             sex: filter.sex,
         }),
-        [filter, id],
+        [filter, id, regionId],
     );
 
     const [{ fetching, data }] = useTeamMembersQuery({
