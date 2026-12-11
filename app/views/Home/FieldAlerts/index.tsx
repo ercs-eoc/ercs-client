@@ -268,14 +268,6 @@ function FieldAlerts() {
                         sourced from Kobo. Shown on the Active Operations map above.
                     </Description>
                 )}
-                headerActions={(
-                    <ExportButton
-                        onClick={handleExportClick}
-                        progress={exportProgress}
-                        pendingExport={exportPending}
-                        totalCount={count}
-                    />
-                )}
                 filters={(
                     <>
                         <DateInput
@@ -310,15 +302,23 @@ function FieldAlerts() {
                             onChange={setFilterField}
                             optionsPending={hazardsFetching}
                         />
-                        <Button
-                            name={undefined}
-                            onClick={resetFilter}
-                            disabled={!rawFiltered}
-                            styleVariant="outline"
-                            colorVariant="primary"
-                        >
-                            Clear filters
-                        </Button>
+                        <div className={styles.filterActions}>
+                            <Button
+                                name={undefined}
+                                onClick={resetFilter}
+                                disabled={!rawFiltered}
+                                styleVariant="outline"
+                                colorVariant="primary"
+                            >
+                                Clear filters
+                            </Button>
+                            <ExportButton
+                                onClick={handleExportClick}
+                                progress={exportProgress}
+                                pendingExport={exportPending}
+                                totalCount={count}
+                            />
+                        </div>
                     </>
                 )}
                 footerActions={(

@@ -47,6 +47,8 @@ import useFilterState from '#hooks/useFilterState';
 import useGraphQLToCSV from '#hooks/useGraphqlToCsv';
 import useUserRegionId from '#hooks/useUserRegionId';
 
+import styles from './styles.module.css';
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const TEAM_MEMBERS_QUERY = gql`
     query TeamMembers(
@@ -389,21 +391,23 @@ function Members() {
                             labelSelector={sexLabelSelector}
                             options={sexOptionsData?.enums.TeamMemberSex}
                         />
-                        <Button
-                            name={undefined}
-                            onClick={resetFilter}
-                            disabled={!rawFiltered}
-                            styleVariant="outline"
-                            colorVariant="primary"
-                        >
-                            Clear filters
-                        </Button>
-                        <ExportButton
-                            pendingExport={exportPending}
-                            progress={exportProgress}
-                            onClick={handleExportClick}
-                            totalCount={data?.teamMembers.totalCount}
-                        />
+                        <div className={styles.filterActions}>
+                            <Button
+                                name={undefined}
+                                onClick={resetFilter}
+                                disabled={!rawFiltered}
+                                styleVariant="outline"
+                                colorVariant="primary"
+                            >
+                                Clear filters
+                            </Button>
+                            <ExportButton
+                                pendingExport={exportPending}
+                                progress={exportProgress}
+                                onClick={handleExportClick}
+                                totalCount={data?.teamMembers.totalCount}
+                            />
+                        </div>
                     </>
                 )}
                 pending={fetching}
