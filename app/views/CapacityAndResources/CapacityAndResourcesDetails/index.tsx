@@ -11,6 +11,7 @@ import Page from '#components/Page';
 import PowerBIEmbed from '#components/PowerBiEmbed';
 import RegionSelectInput from '#components/RegionSelectInput';
 import { useCapacityAndResourcesAndDashboardsQuery } from '#generated/types/graphql';
+import useUserRegionId from '#hooks/useUserRegionId';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const CAPACITY_AND_RESOURCES_AND_DASHBOARDS_QUERY = gql`
@@ -50,7 +51,9 @@ const CAPACITY_AND_RESOURCES_AND_DASHBOARDS_QUERY = gql`
 
 export default function CapacityAndResourcesDetails() {
     const { id: capacityAndResourceId } = useParams<{ id: string }>();
-    const [regionId, setRegionId] = useState<string | undefined>(undefined);
+    const [selectedRegionId, setRegionId] = useState<string | undefined>(undefined);
+    const userRegionId = useUserRegionId();
+    const regionId = userRegionId ?? selectedRegionId;
 
     const [{ data, fetching: pending }] = useCapacityAndResourcesAndDashboardsQuery({
         variables: {

@@ -45,6 +45,9 @@ import {
 } from '#generated/types/graphql';
 import useFilterState from '#hooks/useFilterState';
 import useGraphQLToCSV from '#hooks/useGraphqlToCsv';
+import useUserRegionId from '#hooks/useUserRegionId';
+
+import styles from './styles.module.css';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const TEAM_MEMBERS_QUERY = gql`
@@ -228,15 +231,18 @@ function Members() {
 
     const [{ data: sexOptionsData }] = useTeamMemberSexOptionsQuery();
 
+    const userRegionId = useUserRegionId();
+    const regionId = userRegionId ?? filter.regionId;
+
     const memberFilters = useMemo(
         () => ({
             search: filter.searchText,
             teamId: id,
-            regions: isDefined(filter.regionId) ? [filter.regionId] : undefined,
+            regions: isDefined(regionId) ? [regionId] : undefined,
             position: filter.position,
             sex: filter.sex,
         }),
-        [filter, id],
+        [filter, id, regionId],
     );
 
     const [{ fetching, data }] = useTeamMembersQuery({
@@ -385,21 +391,23 @@ function Members() {
                             labelSelector={sexLabelSelector}
                             options={sexOptionsData?.enums.TeamMemberSex}
                         />
-                        <Button
-                            name={undefined}
-                            onClick={resetFilter}
-                            disabled={!rawFiltered}
-                            styleVariant="outline"
-                            colorVariant="primary"
-                        >
-                            Clear filters
-                        </Button>
-                        <ExportButton
-                            pendingExport={exportPending}
-                            progress={exportProgress}
-                            onClick={handleExportClick}
-                            totalCount={data?.teamMembers.totalCount}
-                        />
+                        <div className={styles.filterActions}>
+                            <Button
+                                name={undefined}
+                                onClick={resetFilter}
+                                disabled={!rawFiltered}
+                                styleVariant="outline"
+                                colorVariant="primary"
+                            >
+                                Clear filters
+                            </Button>
+                            <ExportButton
+                                pendingExport={exportPending}
+                                progress={exportProgress}
+                                onClick={handleExportClick}
+                                totalCount={data?.teamMembers.totalCount}
+                            />
+                        </div>
                     </>
                 )}
                 pending={fetching}

@@ -1,0 +1,11 @@
+.filter-actions {
+    display: flex;
+    grid-column: span 2;
+    align-items: center;
+    gap: var(--go-ui-spacing-sm);
+
+    > * {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+}

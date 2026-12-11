@@ -21,6 +21,7 @@ import {
 } from '#generated/types/graphql';
 import useAuth from '#hooks/useAuth';
 import useFilterState from '#hooks/useFilterState';
+import useUserRegionId from '#hooks/useUserRegionId';
 import {
     idSelector,
     nameSelector,
@@ -94,6 +95,7 @@ function Pmer() {
 
     const [{ data: optionsData }] = usePmerOptionsQuery();
 
+    const userRegionId = useUserRegionId();
     const {
         limit,
         page,
@@ -121,7 +123,7 @@ function Pmer() {
                 reportTypeId: rawFilter.reportTypeId,
                 search: isTruthyString(rawFilter.searchText)
                     ? rawFilter.searchText : undefined,
-                regionId: rawFilter.regionId,
+                regionId: userRegionId ?? rawFilter.regionId,
                 visibility: isAuthenticated ? undefined : ReportVisibility.Public,
             },
             pagination: {

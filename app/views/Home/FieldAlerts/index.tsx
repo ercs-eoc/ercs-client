@@ -39,6 +39,7 @@ import {
 import useAlert from '#hooks/useAlert';
 import useFilterState from '#hooks/useFilterState';
 import useGraphQLToCSV from '#hooks/useGraphqlToCsv';
+import useUserRegionId from '#hooks/useUserRegionId';
 import { labelSelector } from '#utils/utils';
 import EmergencyDetailModal from '#views/Home/EmergencyDetailModal';
 
@@ -137,14 +138,17 @@ function FieldAlerts() {
         [hazardsData],
     );
 
+    const userRegionId = useUserRegionId();
+    const regionId = userRegionId ?? filter.region;
+
     const filters = useMemo(
         () => ({
-            regions: isDefined(filter.region) ? [filter.region] : undefined,
+            regions: isDefined(regionId) ? [regionId] : undefined,
             hazards: isDefined(filter.hazard) ? [filter.hazard] : undefined,
             startDateGte: filter.startDateGte,
             startDateLte: filter.startDateLte,
         }),
-        [filter],
+        [filter, regionId],
     );
 
     const [activeAlertId, setActiveAlertId] = useState<string | undefined>();
@@ -264,14 +268,6 @@ function FieldAlerts() {
                         sourced from Kobo. Shown on the Active Operations map above.
                     </Description>
                 )}
-                headerActions={(
-                    <ExportButton
-                        onClick={handleExportClick}
-                        progress={exportProgress}
-                        pendingExport={exportPending}
-                        totalCount={count}
-                    />
-                )}
                 filters={(
                     <>
                         <DateInput
@@ -306,15 +302,23 @@ function FieldAlerts() {
                             onChange={setFilterField}
                             optionsPending={hazardsFetching}
                         />
-                        <Button
-                            name={undefined}
-                            onClick={resetFilter}
-                            disabled={!rawFiltered}
-                            styleVariant="outline"
-                            colorVariant="primary"
-                        >
-                            Clear filters
-                        </Button>
+                        <div className={styles.filterActions}>
+                            <Button
+                                name={undefined}
+                                onClick={resetFilter}
+                                disabled={!rawFiltered}
+                                styleVariant="outline"
+                                colorVariant="primary"
+                            >
+                                Clear filters
+                            </Button>
+                            <ExportButton
+                                onClick={handleExportClick}
+                                progress={exportProgress}
+                                pendingExport={exportPending}
+                                totalCount={count}
+                            />
+                        </div>
                     </>
                 )}
                 footerActions={(

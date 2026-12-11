@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import {
     SelectInput,
     type SelectInputProps,
 } from '@ifrc-go/ui';
+import { isNotDefined } from '@togglecorp/fujs';
 import { gql } from 'urql';
 
 import {
@@ -9,6 +11,7 @@ import {
     type AdminAreasQuery,
     useAdminAreasQuery,
 } from '#generated/types/graphql';
+import useUserRegionId from '#hooks/useUserRegionId';
 import {
     idSelector,
     nameSelector,
@@ -32,7 +35,6 @@ const REGION_QUERY = gql`
         }
     }
 `;
-
 export type RegionItem = NonNullable<AdminAreasQuery['adminAreas']['results']>[number];
 
 type Props<NAME> = SelectInputProps<
@@ -60,9 +62,13 @@ function RegionSelectInput<const NAME>(props: Props<NAME>) {
         value,
         onChange,
         disabled,
+        readOnly,
         placeholder = 'Select region',
         ...otherProps
     } = props;
+
+    // NOTE: Regional users can only see data of their own region
+    const userRegionId = useUserRegionId();
 
     const [{ data, fetching }] = useAdminAreasQuery({
         variables: {
@@ -72,7 +78,13 @@ function RegionSelectInput<const NAME>(props: Props<NAME>) {
         },
     });
 
-    const regions = data?.adminAreas.results;
+    const regions = useMemo(() => {
+        const allRegions = data?.adminAreas.results;
+        if (isNotDefined(userRegionId)) {
+            return allRegions;
+        }
+        return allRegions?.filter((region) => region.id === userRegionId);
+    }, [data, userRegionId]);
 
     return (
         <SelectInput
@@ -83,9 +95,10 @@ function RegionSelectInput<const NAME>(props: Props<NAME>) {
             options={regions}
             keySelector={idSelector}
             labelSelector={nameSelector}
-            value={value}
+            value={userRegionId ?? value}
             onChange={onChange}
-            disabled={disabled || fetching}
+            disabled={disabled || fetching || !!userRegionId}
+            readOnly={readOnly || !!userRegionId}
             placeholder={placeholder}
         />
     );

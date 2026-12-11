@@ -26,6 +26,12 @@ const GALLERY_AND_TEAM_ALLOWED_ROLES = [
     UserRole.RegionalAdmin,
 ];
 
+// NOTE: Data for these roles is scoped to their own region by the backend
+export const REGIONAL_ROLES = [
+    UserRole.RegionalAdmin,
+    UserRole.RegionalUser,
+];
+
 const home: RouteConfig = {
     index: true,
     path: '/',
