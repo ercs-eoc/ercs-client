@@ -62,6 +62,7 @@ function RegionSelectInput<const NAME>(props: Props<NAME>) {
         value,
         onChange,
         disabled,
+        readOnly,
         placeholder = 'Select region',
         ...otherProps
     } = props;
@@ -97,6 +98,7 @@ function RegionSelectInput<const NAME>(props: Props<NAME>) {
             value={userRegionId ?? value}
             onChange={onChange}
             disabled={disabled || fetching || !!userRegionId}
+            readOnly={readOnly || !!userRegionId}
             placeholder={placeholder}
         />
     );
