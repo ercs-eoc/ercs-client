@@ -8,6 +8,10 @@
         .top-content {
             padding: var(--go-ui-spacing-sm) var(--go-ui-spacing-lg);
 
+            .user-dropdown svg {
+                pointer-events: none;
+            }
+
             .icon {
                   width: var(--go-ui-height-brand-icon);
                   height: var(--go-ui-height-brand-icon);

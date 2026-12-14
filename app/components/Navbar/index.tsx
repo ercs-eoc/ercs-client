@@ -1,15 +1,22 @@
-import { use } from 'react';
+import {
+    use,
+    useCallback,
+    useState,
+} from 'react';
 import { useNavigate } from 'react-router';
 import {
     Button,
+    DropdownMenu,
     Heading,
     Image,
     ListView,
+    Modal,
     NavigationTabList,
     PageContainer,
 } from '@ifrc-go/ui';
 import { gql } from 'urql';
 
+import DropdownMenuItem from '#components/DropdownMenuItem';
 import Link from '#components/Link';
 import NavLink from '#components/NavLink';
 import UserContext from '#contexts/UserContext';
@@ -29,10 +36,19 @@ const LOGOUT_MUTATION = gql`
 
 function Navbar() {
     const [{ fetching: logoutPending }, triggerLogout] = useLogoutMutation();
-    const { removeUserAuth } = use(UserContext);
-    const { isAuthenticated } = useAuth();
+    const { user, removeUserAuth } = use(UserContext);
+    const { isAuthenticated, isAuthLoading } = useAuth();
     const navigate = useNavigate();
     const alert = useAlert();
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+    const handleLogoutConfirmShow = useCallback(() => {
+        setShowLogoutConfirm(true);
+    }, []);
+
+    const handleLogoutConfirmClose = useCallback(() => {
+        setShowLogoutConfirm(false);
+    }, []);
 
     const handleLogin = () => {
         navigate('/login');
@@ -40,6 +56,7 @@ function Navbar() {
 
     const handleLogout = async () => {
         await triggerLogout({});
+        setShowLogoutConfirm(false);
         removeUserAuth();
         alert.show('Logout successful!', { variant: 'success' });
     };
@@ -68,7 +85,7 @@ function Navbar() {
                             </Heading>
                         </ListView>
                     </Link>
-                    {!isAuthenticated
+                    {!isAuthLoading && (!isAuthenticated
                         ? (
                             <Button
                                 name="login"
@@ -79,14 +96,21 @@ function Navbar() {
                             </Button>
                         )
                         : (
-                            <Button
-                                name="logout"
-                                onClick={handleLogout}
-                                disabled={logoutPending}
+                            <DropdownMenu
+                                className={styles.userDropdown}
+                                label={user?.fullName || user?.email}
+                                labelStyleVariant="transparent"
+                                preferredPopupWidth={16}
                             >
-                                Logout
-                            </Button>
-                        )}
+                                <DropdownMenuItem
+                                    type="button"
+                                    name="logout"
+                                    onClick={handleLogoutConfirmShow}
+                                >
+                                    Logout
+                                </DropdownMenuItem>
+                            </DropdownMenu>
+                        ))}
                 </ListView>
             </PageContainer>
             <PageContainer
@@ -128,23 +152,47 @@ function Navbar() {
                     >
                         Capacity & Resources
                     </NavLink>
-                    {isAuthenticated && (
-                        <>
-                            <NavLink
-                                to="teamList"
-                            >
-                                Teams
-                            </NavLink>
-                            <NavLink
-                                to="galleries"
-                            >
-                                Galleries
-                            </NavLink>
-                        </>
-                    )}
-
+                    {/* NOTE: NavLink hides links based on route visibility and allowedRoles */}
+                    <NavLink
+                        to="teamList"
+                    >
+                        Teams
+                    </NavLink>
+                    <NavLink
+                        to="galleries"
+                    >
+                        Galleries
+                    </NavLink>
                 </NavigationTabList>
             </PageContainer>
+            {showLogoutConfirm && (
+                <Modal
+                    heading="Logout"
+                    size="sm"
+                    onClose={handleLogoutConfirmClose}
+                    footerActions={(
+                        <ListView spacing="sm">
+                            <Button
+                                name={undefined}
+                                onClick={handleLogoutConfirmClose}
+                                disabled={logoutPending}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                name={undefined}
+                                styleVariant="filled"
+                                onClick={handleLogout}
+                                disabled={logoutPending}
+                            >
+                                {logoutPending ? 'Logging out' : 'Logout'}
+                            </Button>
+                        </ListView>
+                    )}
+                >
+                    Are you sure you want to log out?
+                </Modal>
+            )}
         </nav>
     );
 }
