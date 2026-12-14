@@ -11,6 +11,12 @@ import { PORTAL_ACCESS_DENIED_MESSAGE } from '#utils/constants';
 
 // NOTE: The backend may already have created a session for a user whose role
 // can't use the Portal; end it so the user is not left half-logged-in
+
+// NOTE: Currently no user reaches this. The backend's portal_roles() includes
+// every role (Super Admin, HQ, PMER, Regional Admin, Regional User) and role is
+// required, so canAccessPortal is always true. Kept as a safety net in case a
+// role is added or removed from portal access later.
+
 function usePortalAccessDenied() {
     const { removeUserAuth } = use(UserContext);
     const alert = useAlert();
