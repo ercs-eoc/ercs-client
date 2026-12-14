@@ -24,6 +24,8 @@ import { gql } from 'urql';
 import KeyCard from '#components/KeyCard';
 import { useKoboStatsQuery } from '#generated/types/graphql';
 
+import styles from './styles.module.css';
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const KOBO_STATS_QUERY = gql`
     query KoboStats($startDate: Date, $endDate: Date) {
@@ -197,7 +199,13 @@ function KoboKeyFigures(props: Props) {
                     </Description>
                     <DropdownMenu
                         componentRef={dropdownRef}
-                        label={<PencilLineIcon title="Change date range" />}
+                        className={styles.dateRangeButton}
+                        label={(
+                            <PencilLineIcon
+                                className={styles.editIcon}
+                                title="Change date range"
+                            />
+                        )}
                         labelStyleVariant="transparent"
                         labelWithoutPadding
                         withoutDropdownIcon

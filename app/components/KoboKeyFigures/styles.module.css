@@ -1,0 +1,14 @@
+.date-range-button {
+    line-height: 1;
+
+    .edit-icon {
+        display: block;
+        color: var(--go-ui-color-text-light);
+        font-size: var(--go-ui-font-size-sm);
+    }
+
+    &:hover .edit-icon,
+    &:focus-visible .edit-icon {
+        color: var(--go-ui-color-text);
+    }
+}
