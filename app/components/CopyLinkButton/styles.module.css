@@ -1,0 +1,13 @@
+.copy-link-button {
+    color: var(--go-ui-color-text-light);
+    font-size: var(--go-ui-height-icon-multiplier);
+
+    &:hover {
+        color: var(--go-ui-color-primary-red);
+    }
+
+    &.copied,
+    &.copied:hover {
+        color: var(--go-ui-color-positive);
+    }
+}

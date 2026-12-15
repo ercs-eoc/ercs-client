@@ -67,7 +67,7 @@ function CapacityAndResourcesList() {
         searchText?: string
     }>({
         filter: {},
-        pageSize: 6,
+        pageSize: 10,
     });
     const [{ data, fetching }] = useCapacityAndResourcesQuery({
         variables: {

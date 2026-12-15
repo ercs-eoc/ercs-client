@@ -1,0 +1,30 @@
+.link-row {
+    border: var(--go-ui-width-separator-thin) solid var(--go-ui-color-gray-30);
+
+    :has(> * > button > .copy-button) {
+        align-self: start;
+    }
+}
+
+.clamped-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
+.see-more-button {
+    align-self: flex-start;
+    text-decoration: underline;
+}
+
+.url {
+    max-width: 24rem;
+
+    .url-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
