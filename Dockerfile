@@ -15,6 +15,7 @@ FROM dev AS builder
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     --mount=type=bind,source=package.json,target=package.json \
     --mount=type=bind,source=pnpm-lock.yaml,target=pnpm-lock.yaml \
+    --mount=type=bind,source=patches,target=patches \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 
 COPY . /code/

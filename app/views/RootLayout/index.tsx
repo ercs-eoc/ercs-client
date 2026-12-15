@@ -64,9 +64,11 @@ function RootLayout() {
     return (
         <GoContextProvider>
             <div className={styles.root}>
-                <Navbar />
-                <div className={styles.pageContent}>
-                    <Outlet />
+                <div className={styles.main}>
+                    <Navbar />
+                    <div className={styles.pageContent}>
+                        <Outlet />
+                    </div>
                 </div>
                 <GlobalFooter />
             </div>

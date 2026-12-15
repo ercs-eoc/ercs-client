@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@ifrc-go/ui@2.0.0-beta.2':
+    hash: 052e52ab3492fe5a071808f0d8072636a6fb22d7e1ecdab89663fc91fe603e18
+    path: patches/@ifrc-go__ui@2.0.0-beta.2.patch
+
 importers:
 
   .:
@@ -22,7 +27,7 @@ importers:
         version: 2.0.1(react@19.2.4)
       '@ifrc-go/ui':
         specifier: 2.0.0-beta.2
-        version: 2.0.0-beta.2(@ifrc-go/icons@2.0.1(react@19.2.4))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        version: 2.0.0-beta.2(patch_hash=052e52ab3492fe5a071808f0d8072636a6fb22d7e1ecdab89663fc91fe603e18)(@ifrc-go/icons@2.0.1(react@19.2.4))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@sentry/react':
         specifier: ^10.49.0
         version: 10.49.0(react@19.2.4)
@@ -6667,7 +6672,7 @@ snapshots:
     dependencies:
       react: 19.2.4
 
-  '@ifrc-go/ui@2.0.0-beta.2(@ifrc-go/icons@2.0.1(react@19.2.4))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@ifrc-go/ui@2.0.0-beta.2(patch_hash=052e52ab3492fe5a071808f0d8072636a6fb22d7e1ecdab89663fc91fe603e18)(@ifrc-go/icons@2.0.1(react@19.2.4))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       '@ifrc-go/icons': 2.0.1(react@19.2.4)
       '@togglecorp/fujs': 2.2.0

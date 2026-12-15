@@ -26,6 +26,7 @@ function DisasterResponse() {
                 isActive: true,
                 regions: regionId ? [regionId] : null,
             },
+            pagination: { limit: 20, offset: 0 },
         },
     });
     return (
