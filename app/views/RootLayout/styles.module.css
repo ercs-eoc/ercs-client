@@ -15,4 +15,14 @@
             flex-grow: 1;
         }
     }
+
+    &.fit-to-screen {
+        min-height: 100vh;
+        min-height: 100dvh;
+
+        .main {
+            flex-grow: 1;
+            min-height: auto;
+        }
+    }
 }

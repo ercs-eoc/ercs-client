@@ -2,7 +2,10 @@ import {
     use,
     useState,
 } from 'react';
-import { useNavigate } from 'react-router';
+import {
+    useLocation,
+    useNavigate,
+} from 'react-router';
 import {
     Button,
     DropdownMenu,
@@ -23,6 +26,7 @@ import { useLogoutMutation } from '#generated/types/graphql';
 import useAlert from '#hooks/useAlert';
 import useAuth from '#hooks/useAuth';
 import Logo from '#resources/image/logo.png';
+import routes from '#root/config/routes';
 
 import styles from './styles.module.css';
 
@@ -38,6 +42,8 @@ function Navbar() {
     const { user, removeUserAuth } = use(UserContext);
     const { isAuthenticated, isAuthLoading } = useAuth();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const isLoginPage = pathname === routes.login.path;
     const alert = useAlert();
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
@@ -85,7 +91,7 @@ function Navbar() {
                         </ListView>
                     </Link>
                     {!isAuthLoading && (!isAuthenticated
-                        ? (
+                        ? !isLoginPage && (
                             <Button
                                 name="login"
                                 styleVariant="filled"

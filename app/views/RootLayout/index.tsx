@@ -3,8 +3,14 @@ import {
     useEffect,
     useRef,
 } from 'react';
-import { Outlet } from 'react-router';
-import { isDefined } from '@togglecorp/fujs';
+import {
+    Outlet,
+    useLocation,
+} from 'react-router';
+import {
+    _cs,
+    isDefined,
+} from '@togglecorp/fujs';
 import { gql } from 'urql';
 
 import GlobalFooter from '#components/Footer';
@@ -14,6 +20,7 @@ import { GoContextProvider } from '#contexts/GoContext';
 import UserContext from '#contexts/UserContext';
 import { useMeQuery } from '#generated/types/graphql';
 import usePortalAccessDenied from '#hooks/usePortalAccessDenied';
+import routes from '#root/config/routes';
 
 import styles from './styles.module.css';
 
@@ -61,9 +68,13 @@ function RootLayout() {
         }
     }, [fetching, data, setUser, setIsAuthLoading, handlePortalAccessDenied]);
 
+    const { pathname } = useLocation();
+    // NOTE: show the footer within the first screen on the login page
+    const isLoginPage = pathname === routes.login.path;
+
     return (
         <GoContextProvider>
-            <div className={styles.root}>
+            <div className={_cs(styles.root, isLoginPage && styles.fitToScreen)}>
                 <div className={styles.main}>
                     <Navbar />
                     <div className={styles.pageContent}>
