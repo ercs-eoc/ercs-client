@@ -10,7 +10,11 @@ import { gql } from 'urql';
 import Page from '#components/Page';
 import PowerBIEmbed from '#components/PowerBiEmbed';
 import RegionSelectInput from '#components/RegionSelectInput';
-import { useCapacityAndResourcesAndDashboardsQuery } from '#generated/types/graphql';
+import {
+    AdminAreaLevel,
+    useAdminAreasQuery,
+    useCapacityAndResourcesAndDashboardsQuery,
+} from '#generated/types/graphql';
 import useUserRegionId from '#hooks/useUserRegionId';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -68,6 +72,18 @@ export default function CapacityAndResourcesDetails() {
         pause: !capacityAndResourceId,
     });
 
+    // NOTE: Same query as RegionSelectInput, used to get the name of the selected region
+    const [{ data: regionsData }] = useAdminAreasQuery({
+        variables: {
+            filters: {
+                level: AdminAreaLevel.Region,
+            },
+        },
+    });
+    const regionName = regionsData?.adminAreas.results?.find(
+        (region) => region.id === regionId,
+    )?.name;
+
     const resourceData = data?.capacityAndResource;
     const dashboards = data?.externalDashboards.results;
 
@@ -87,7 +103,9 @@ export default function CapacityAndResourcesDetails() {
             <Container
                 pending={pending}
                 empty={dashboards?.length === 0}
-                emptyMessage="No dashboards found for the selected capacity and resource."
+                emptyMessage={regionName
+                    ? `No dashboards found for the selected capacity and resource in ${regionName}.`
+                    : 'No dashboards found for the selected capacity and resource.'}
             >
                 <ListView
                     layout="block"
