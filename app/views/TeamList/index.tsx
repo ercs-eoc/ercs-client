@@ -66,7 +66,7 @@ function TeamList() {
         searchText?: string
     }>({
         filter: {},
-        pageSize: 6,
+        pageSize: 10,
     });
     const [{ data, fetching }] = useTeamsQuery(({
         variables: {

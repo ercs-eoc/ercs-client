@@ -96,5 +96,10 @@
     "vite": "^8.0.4",
     "vite-plugin-checker": "^0.13.0",
     "vite-plugin-svgr": "^5.2.0"
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "@ifrc-go/ui@2.0.0-beta.2": "patches/@ifrc-go__ui@2.0.0-beta.2.patch"
+    }
   }
 }

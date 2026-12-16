@@ -1,0 +1,10 @@
+diff --git a/dist/hooks/useSpacingToken.js b/dist/hooks/useSpacingToken.js
+index f7b183f5da5337a5cdf8b785ff194a0867efdd9c..c10fe690769b71071f1ab01f5391a5136f7ab8a4 100644
+--- a/dist/hooks/useSpacingToken.js
++++ b/dist/hooks/useSpacingToken.js
+@@ -1,4 +1,4 @@
+-import { useState as l, useEffect as d } from "react";
++import { useState as l, useLayoutEffect as d } from "react";
+ import { i as f } from "../core-DVmjA3_O.js";
+ import { r as g } from "../string-CZdwCjMt.js";
+ import "../type-Dku6Xzl6.js";

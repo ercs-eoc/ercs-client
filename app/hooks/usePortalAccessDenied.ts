@@ -10,7 +10,9 @@ import useAlert from '#hooks/useAlert';
 import { PORTAL_ACCESS_DENIED_MESSAGE } from '#utils/constants';
 
 // NOTE: The backend may already have created a session for a user whose role
-// can't use the Portal; end it so the user is not left half-logged-in
+// can't use the Portal; end it so the user is not left half-logged-in.
+// Safety net; currently every role can access the portal (see backend portal_roles())
+
 function usePortalAccessDenied() {
     const { removeUserAuth } = use(UserContext);
     const alert = useAlert();

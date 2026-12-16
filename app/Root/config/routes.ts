@@ -21,7 +21,8 @@ export function isRoleAllowed(
     return !!role && allowedRoles.includes(role);
 }
 
-const GALLERY_AND_TEAM_ALLOWED_ROLES = [
+// NOTE: Gallery routes only require authentication (all roles allowed)
+const TEAM_ALLOWED_ROLES = [
     UserRole.SuperAdmin,
     UserRole.RegionalAdmin,
 ];
@@ -133,7 +134,6 @@ const galleries: RouteConfig = {
     path: '/galleries',
     load: () => import('#views/Galleries'),
     visibility: 'is-authenticated',
-    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const galleryAlbum: RouteConfig = {
@@ -141,7 +141,6 @@ const galleryAlbum: RouteConfig = {
     path: '/galleries/:id',
     load: () => import('#views/Galleries/AlbumDetail'),
     visibility: 'is-authenticated',
-    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
 };
 
 const termsAndConditions: RouteConfig = {
@@ -162,7 +161,7 @@ const team: RouteConfig = {
     path: '/teams/:id',
     load: () => import('#views/TeamList/Members'),
     visibility: 'is-authenticated',
-    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
+    allowedRoles: TEAM_ALLOWED_ROLES,
 };
 
 const teamList: RouteConfig = {
@@ -170,7 +169,7 @@ const teamList: RouteConfig = {
     path: '/teams',
     load: () => import('#views/TeamList'),
     visibility: 'is-authenticated',
-    allowedRoles: GALLERY_AND_TEAM_ALLOWED_ROLES,
+    allowedRoles: TEAM_ALLOWED_ROLES,
 };
 
 const login: RouteConfig = {

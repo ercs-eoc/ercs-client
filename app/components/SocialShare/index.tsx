@@ -1,29 +1,17 @@
+import { useMemo } from 'react';
 import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
-import {
-    CheckLineIcon,
-    CopyLineIcon,
     SocialFacebookIcon,
     SocialLinkedinIcon,
 } from '@ifrc-go/icons';
-import {
-    Button,
-    ListView,
-} from '@ifrc-go/ui';
+import { ListView } from '@ifrc-go/ui';
 import { _cs } from '@togglecorp/fujs';
 
+import CopyLinkButton from '#components/CopyLinkButton';
 import Link from '#components/Link';
 import WhatsappIcon from '#components/WhatsappIcon';
 import XIcon from '#components/XIcon';
 
 import styles from './styles.module.css';
-
-const COPIED_FEEDBACK_DURATION = 2000;
 
 interface Props {
     className?: string;
@@ -39,9 +27,6 @@ function SocialShare(props: Props) {
         url,
         title,
     } = props;
-
-    const copiedTimeoutRef = useRef<number | undefined>(undefined);
-    const [copied, setCopied] = useState(false);
 
     const {
         shareLink,
@@ -65,23 +50,6 @@ function SocialShare(props: Props) {
         },
         [url, title],
     );
-
-    const handleCopyClick = useCallback(
-        () => {
-            navigator.clipboard.writeText(shareLink).then(() => {
-                setCopied(true);
-                window.clearTimeout(copiedTimeoutRef.current);
-                copiedTimeoutRef.current = window.setTimeout(() => {
-                    setCopied(false);
-                }, COPIED_FEEDBACK_DURATION);
-            });
-        },
-        [shareLink],
-    );
-
-    useEffect(() => () => {
-        window.clearTimeout(copiedTimeoutRef.current);
-    }, []);
 
     return (
         <ListView
@@ -129,17 +97,10 @@ function SocialShare(props: Props) {
             >
                 <WhatsappIcon />
             </Link>
-            <Button
-                name={undefined}
-                onClick={handleCopyClick}
-                title={copied ? 'Link copied' : 'Copy link'}
-                aria-label={copied ? 'Link copied' : 'Copy link'}
-                styleVariant="action"
-            >
-                <div className={styles.socialIcon}>
-                    {copied ? <CheckLineIcon /> : <CopyLineIcon />}
-                </div>
-            </Button>
+            <CopyLinkButton
+                className={_cs(styles.socialIcon, styles.copyButton)}
+                url={shareLink}
+            />
         </ListView>
     );
 }
