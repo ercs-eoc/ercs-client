@@ -88,7 +88,7 @@ export default function CapacityAndResourcesDetails() {
                 pending={pending}
                 empty={dashboards?.length === 0}
                 emptyMessage={isDefined(regionId)
-                    ? 'The selected region does not have any data.'
+                    ? 'No dashboards found for the selected capacity and resource in the selected region.'
                     : 'No dashboards found for the selected capacity and resource.'}
             >
                 <ListView
