@@ -87,7 +87,9 @@ export default function CapacityAndResourcesDetails() {
             <Container
                 pending={pending}
                 empty={dashboards?.length === 0}
-                emptyMessage="No dashboards found for the selected capacity and resource."
+                emptyMessage={isDefined(regionId)
+                    ? 'No dashboards found for the selected capacity and resource in the selected region.'
+                    : 'No dashboards found for the selected capacity and resource.'}
             >
                 <ListView
                     layout="block"
