@@ -23,6 +23,7 @@ import {
     formatDateToString,
     isDefined,
     isTruthyString,
+    listToMap,
     unique,
 } from '@togglecorp/fujs';
 import { gql } from 'urql';
@@ -32,6 +33,7 @@ import Link from '#components/Link';
 import Page from '#components/Page';
 import RegionSelectInput from '#components/RegionSelectInput';
 import {
+    AdminAreaLevel,
     Ordering,
     type TeamMemberOrder,
     type TeamMemberSex,
@@ -39,6 +41,7 @@ import {
     type TeamMembersExportQuery,
     type TeamMembersExportQueryVariables,
     type TeamMembersQuery,
+    useAdminAreasQuery,
     useTeamMemberPositionsQuery,
     useTeamMemberSexOptionsQuery,
     useTeamMembersQuery,
@@ -260,6 +263,24 @@ function Members() {
 
     const members = data?.teamMembers.results ?? [];
 
+    // NOTE: Members only expose the region id; same query as RegionSelectInput
+    const [{ data: regionsData }] = useAdminAreasQuery({
+        variables: {
+            filters: {
+                level: AdminAreaLevel.Region,
+            },
+        },
+    });
+
+    const regionNameById = useMemo(
+        () => listToMap(
+            regionsData?.adminAreas.results ?? [],
+            (region) => region.id,
+            (region) => region.name,
+        ),
+        [regionsData],
+    );
+
     const {
         pending: exportPending,
         progress: exportProgress,
@@ -331,6 +352,11 @@ function Members() {
             'position',
             'Position',
             (dept) => dept?.position,
+        ),
+        createStringColumn<MemberList, string | number>(
+            'region',
+            'Region',
+            (dept) => (isDefined(dept?.region) ? regionNameById[dept.region] : undefined),
         ),
         createStringColumn<MemberList, string | number>(
             'training',
