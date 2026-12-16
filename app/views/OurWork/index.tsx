@@ -7,48 +7,11 @@ import {
     ListView,
     NavigationTabList,
 } from '@ifrc-go/ui';
-import { gql } from 'urql';
 
 import KoboKeyFigures from '#components/KoboKeyFigures';
 import NavigationTab from '#components/NavigationTab';
 import Page from '#components/Page';
 
-// NOTE: There is limit of 20 dashboards for now, as we don't have more than that.
-// We can add pagination if needed in the future
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const EXTERNAL_DASHBOARDS_QUERY = gql`
-    query ExternalDashboards(
-        $pagination: OffsetPaginationInput,
-        $filters: ExternalDashboardFilter
-    ) {
-        externalDashboards(
-            filters: $filters
-            pagination: $pagination
-        ) {
-            results {
-                title
-                updatedAt
-                order
-                id
-                isActive
-                createdAt
-                description
-                page
-                regionId
-                showOnHome
-                pageDisplay
-                url
-                capacityAndResourceId
-            }
-            pageInfo {
-                limit
-                offset
-            }
-            totalCount
-        }
-    }
-`;
 function OurWork() {
     return (
         <Page

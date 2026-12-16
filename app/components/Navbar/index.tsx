@@ -1,6 +1,5 @@
 import {
     use,
-    useCallback,
     useState,
 } from 'react';
 import { useNavigate } from 'react-router';
@@ -42,13 +41,13 @@ function Navbar() {
     const alert = useAlert();
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-    const handleLogoutConfirmShow = useCallback(() => {
+    const handleLogoutConfirmShow = () => {
         setShowLogoutConfirm(true);
-    }, []);
+    };
 
-    const handleLogoutConfirmClose = useCallback(() => {
+    const handleLogoutConfirmClose = () => {
         setShowLogoutConfirm(false);
-    }, []);
+    };
 
     const handleLogin = () => {
         navigate('/login');

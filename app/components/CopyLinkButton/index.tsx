@@ -14,7 +14,7 @@ import useAlert from '#hooks/useAlert';
 
 import styles from './styles.module.css';
 
-const COPIED_FEEDBACK_DURATION = 1500;
+const COPIED_FEEDBACK_DURATION = 2000;
 
 interface Props {
     className?: string;

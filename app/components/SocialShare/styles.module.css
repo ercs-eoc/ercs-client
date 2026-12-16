@@ -11,4 +11,17 @@
         justify-content: center;
         font-size: var(--go-ui-font-size-lg);
     }
+
+    /* NOTE: Match the copy button with the social icon links */
+    .social-icon.copy-button {
+        color: var(--go-ui-color-text-black);
+
+        &:hover {
+            color: var(--go-ui-color-primary-red);
+        }
+
+        svg {
+            display: block;
+        }
+    }
 }
