@@ -15,7 +15,8 @@
     "generate:type:graphql": "graphql-codegen --require dotenv/config --config codegen.ts",
     "generate:type:risk-api": "openapi-typescript go-risk-module-api/openapi-schema.yaml -o ./generated/riskTypes.ts --alphabetize",
     "generate:type:go-api": "openapi-typescript go-api/assets/openapi-schema.yaml -o ./generated/types.ts --alphabetize",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "release": "./scripts/release.sh"
   },
   "dependencies": {
     "@cyntler/react-doc-viewer": "^1.17.1",
