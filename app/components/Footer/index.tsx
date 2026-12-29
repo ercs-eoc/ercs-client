@@ -69,25 +69,11 @@ function GlobalFooter(props: Props) {
                         withSpacingOpticalCorrection
                     >
                         <Link
-                            href="https://ifrc.org"
+                            href="https://redcrosseth.org"
                             external
                             colorVariant="text-on-dark"
                         >
-                            ifrc.org
-                        </Link>
-                        <Link
-                            href="https://rcrcsims.org"
-                            external
-                            colorVariant="text-on-dark"
-                        >
-                            rcrcsims.org
-                        </Link>
-                        <Link
-                            href="https://data.ifrc.org"
-                            external
-                            colorVariant="text-on-dark"
-                        >
-                            data.ifrc.org
+                            redcrosseth.org
                         </Link>
                     </ListView>
                 </Container>
@@ -161,7 +147,7 @@ function GlobalFooter(props: Props) {
                         withSpacingOpticalCorrection
                     >
                         <Link
-                            href="mailto:ercsinfo@redcrosseth.org"
+                            href="mailto:ercs-eoc@redcrosseth.org"
                             colorVariant="primary"
                             styleVariant="filled"
                             external
@@ -169,7 +155,7 @@ function GlobalFooter(props: Props) {
                             textSize="sm"
                             spacing="xs"
                         >
-                            ercsinfo@redcrosseth.org
+                            ercs-eoc@redcrosseth.org
                         </Link>
                         <ListView spacing="sm">
                             <Link
