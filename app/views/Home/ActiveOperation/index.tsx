@@ -559,8 +559,12 @@ function ActiveOperation() {
             'Operation',
             (item) => item.name,
             (item) => ({
-                href: `${goUrl}/emergencies/${item.event}/details`,
+                href: isDefined(item.event)
+                    ? `${goUrl}/emergencies/${item.event}/details`
+                    : undefined,
                 external: true,
+                disabled: isNotDefined(item.event),
+                withUnderline: isDefined(item.event),
             }),
         ),
         createDisasterTypeColumn<AppealListItem, string>(

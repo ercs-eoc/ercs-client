@@ -199,7 +199,7 @@ function RiskAnalysis() {
                             withLinkIcon
                             colorVariant="primary"
                             styleVariant="filled"
-                            spacing="3xs"
+                            spacing="xs"
                         >
                             Download the EAP
                         </Link>

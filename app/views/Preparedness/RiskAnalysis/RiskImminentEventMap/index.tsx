@@ -18,7 +18,6 @@ import {
     MapBounds,
     MapImage,
     MapLayer,
-    MapOrder,
     MapSource,
     MapState,
 } from '@togglecorp/re-map';
@@ -66,6 +65,8 @@ const mapImageOption = {
 };
 
 type CommonHazardType = components['schemas']['CommonHazardTypeEnumKey'];
+
+const eventPointLayerName = getLayerName('event-points', 'point-circle', true);
 
 const hazardKeys = Object.keys(hazardKeyToIconMap) as CommonHazardType[];
 
@@ -373,62 +374,7 @@ function RiskImminentEventMap<
                         />
                     );
                 })}
-                {activeEventFootprint && (
-                    <MapSource
-                        sourceKey="active-event-footprint"
-                        sourceOptions={geojsonSourceOptions}
-                        geoJson={activeEventFootprint}
-                    >
-                        <MapLayer
-                            layerKey="exposure-fill"
-                            layerOptions={layerOptions.showExposedArea
-                                ? exposureFillLayer
-                                : invisibleFillLayer}
-                        />
-                        <MapLayer
-                            layerKey="exposure-fill-outline"
-                            layerOptions={layerOptions.showExposedArea
-                                ? exposureFillOutlineLayer
-                                : invisibleFillLayer}
-                        />
-                        <MapLayer
-                            layerKey="track-line"
-                            layerOptions={layerOptions.showTrackLine
-                                ? trackLineLayer
-                                : invisibleLineLayer}
-                        />
-                        {/*
-                        <MapLayer
-                            layerKey="track-arrow"
-                            layerOptions={layerOptions.showTrackLine
-                                ? trackArrowLayer
-                                : invisibleSymbolLayer}
-                        />
-                        */}
-                        <MapLayer
-                            layerKey="track-point"
-                            layerOptions={layerOptions.showStormPosition
-                                ? trackPointLayer
-                                : invisibleCircleLayer}
-                        />
-                        <MapLayer
-                            layerKey="track-point-outer-circle"
-                            layerOptions={layerOptions.showStormPosition
-                                ? trackPointOuterCircleLayer
-                                : invisibleCircleLayer}
-                        />
-                        <MapLayer
-                            layerKey="uncertainty-cone"
-                            layerOptions={layerOptions.showForecastUncertainty
-                                ? uncertaintyConeLayer
-                                : invisibleLineLayer}
-                        />
-                        <MapLayer
-                            layerKey="hazard-point"
-                            layerOptions={activeHazardPointLayer}
-                        />
-                    </MapSource>
-                )}
+                {/* NOTE: Mount event points first, footprint layers go beneath them */}
                 <MapSource
                     sourceKey="event-points"
                     sourceOptions={geojsonSourceOptions}
@@ -450,20 +396,69 @@ function RiskImminentEventMap<
                         attributes={eventVisibilityAttributes}
                     />
                 </MapSource>
-                <MapOrder
-                    ordering={[
-                        getLayerName('active-event-footprint', 'exposure-fill', true),
-                        getLayerName('active-event-footprint', 'exposure-fill-outline', true),
-                        getLayerName('active-event-footprint', 'uncertainty-cone', true),
-                        getLayerName('active-event-footprint', 'track-point-outer-circle', true),
-                        getLayerName('active-event-footprint', 'track-line', true),
-                        getLayerName('active-event-footprint', 'track-arrow', true),
-                        getLayerName('active-event-footprint', 'track-point', true),
-                        getLayerName('active-event-footprint', 'hazard-point', true),
-                        getLayerName('event-points', 'point-circle', true),
-                        getLayerName('event-points', 'hazard-points-icon', true),
-                    ]}
-                />
+                {activeEventFootprint && (
+                    <MapSource
+                        sourceKey="active-event-footprint"
+                        sourceOptions={geojsonSourceOptions}
+                        geoJson={activeEventFootprint}
+                    >
+                        <MapLayer
+                            layerKey="exposure-fill"
+                            beneath={eventPointLayerName}
+                            layerOptions={layerOptions.showExposedArea
+                                ? exposureFillLayer
+                                : invisibleFillLayer}
+                        />
+                        <MapLayer
+                            layerKey="exposure-fill-outline"
+                            beneath={eventPointLayerName}
+                            layerOptions={layerOptions.showExposedArea
+                                ? exposureFillOutlineLayer
+                                : invisibleFillLayer}
+                        />
+                        <MapLayer
+                            layerKey="uncertainty-cone"
+                            beneath={eventPointLayerName}
+                            layerOptions={layerOptions.showForecastUncertainty
+                                ? uncertaintyConeLayer
+                                : invisibleLineLayer}
+                        />
+                        <MapLayer
+                            layerKey="track-point-outer-circle"
+                            beneath={eventPointLayerName}
+                            layerOptions={layerOptions.showStormPosition
+                                ? trackPointOuterCircleLayer
+                                : invisibleCircleLayer}
+                        />
+                        <MapLayer
+                            layerKey="track-line"
+                            beneath={eventPointLayerName}
+                            layerOptions={layerOptions.showTrackLine
+                                ? trackLineLayer
+                                : invisibleLineLayer}
+                        />
+                        {/*
+                        <MapLayer
+                            layerKey="track-arrow"
+                            layerOptions={layerOptions.showTrackLine
+                                ? trackArrowLayer
+                                : invisibleSymbolLayer}
+                        />
+                        */}
+                        <MapLayer
+                            layerKey="track-point"
+                            beneath={eventPointLayerName}
+                            layerOptions={layerOptions.showStormPosition
+                                ? trackPointLayer
+                                : invisibleCircleLayer}
+                        />
+                        <MapLayer
+                            layerKey="hazard-point"
+                            beneath={eventPointLayerName}
+                            layerOptions={activeHazardPointLayer}
+                        />
+                    </MapSource>
+                )}
                 {boundsSafe && (
                     <MapBounds
                         duration={DURATION_MAP_ZOOM}
